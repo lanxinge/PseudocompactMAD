@@ -1,4 +1,5 @@
 import PseudocompactMAD.StageCases
+import PseudocompactMAD.FiniteRowOrder
 import YesMetaZFC.SetTheory.CumulativeOmega
 
 /-! # 有限覆盖时同步块的命中型和剩余宽度 -/
@@ -41,24 +42,18 @@ private theorem md_res_enum_exists_l (h : M.Models ZF) {ω C H Z k n : M.Domain}
   have read x : M.mem x L ↔ M.mem x V ∧ ¬ Md_in_union_d H x :=
     (l x).trans (and_congr_right fun _ => not_congr (sat x))
   have lv : M.MemberSubset L V := fun x xl => ((read x).mp xl).1
-  obtain ⟨R,α,rel,ord,tp⟩ := ZF.exists_membershipWellOrderType_of_subsetOrdinal h I o
-    (fun x xl => (c.block n V nv).1 x (lv x xl))
-  have ao := tp.isOrdinal h I ord
-  obtain ⟨g,gc,range⟩ := tp
-  have gF : M.IsSetFunctionFromTo I g L α := ⟨gc.1,gc.2.1,fun x xl =>
-    ((gc.2.1 x).mp xl).imp fun i xi => ⟨(range i).mpr ⟨x,xi⟩,xi⟩⟩
-  obtain ⟨f,ff,pairs⟩ := ZF.exists_inverseBijectionWithPairs h I ⟨⟨gF,gc.isSetInjective h I ord⟩,
-    fun i ia => ((range i).mp ia).imp fun x xi => ⟨gF.input_mem_of_pairMember xi,xi⟩⟩
+  have b := c.block n V nv
+  obtain ⟨α,f,aw,ff,inc⟩ := md_fin_ord_enum_l I h hω (fun x xl => b.1 x (lv x xl))
+    (ZF.finite_subset_l I h b.2.1 lv)
   have ak : M.mem α k := by
     have contra (le : M.MemberSubset k α) : False := small (md_width_in_l I h nv (fun x xl =>
       (cover V nv x (lv x xl)).resolve_right ((read x).mp xl).2) lv
       (md_le_trans_l I h (ZF.exists_inclusionInjection h I le) ⟨f,ff.1⟩))
-    rcases ao.trichotomy h.1 (o.mem kw) (KP.difference_exists_d K) (KP.intersection_exists_d K α k) with e | lt | gt
+    rcases o.wellOrder.linear.compare α aw k kw with e | lt | gt
     · exact (contra (fun x => (e x).mpr)).elim
     · exact lt
-    · exact (contra (ao.transitive k gt)).elim
-  exact ⟨α,f,ak,V,L,nv,read,ff,fun i j x y ij ix jy =>
-    ((rel x y).mp ((gc.relation_iff_mem h I ord ((pairs i x).mp ix) ((pairs j y).mp jy)).mpr ij)).2.2⟩
+    · exact (contra ((o.mem aw).transitive k gt)).elim
+  exact ⟨α,f,ak,V,L,nv,read,ff,inc⟩
 
 /-- 一个实际有限色类同步留下覆盖成员的命中型及剩余点的自然数序型。 -/
 theorem md_covered_rows_l (Z : M.Models ZFC) {ω C H U : M.Domain}

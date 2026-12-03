@@ -11,15 +11,14 @@ universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
 /-- 三角域上每一行的大小受同一个自然数约束。 -/
-def Md_ed_fin_d (ω Δ A : M.Domain) : Prop :=
-  M.MemberSubset A Δ ∧ ∃ k, M.mem k ω ∧ ∀ j, M.mem j ω →
-    ¬ ∃ W, M.MemberSubset W A ∧ (∀ p, M.mem p W → ∃ i, I.Codes p j i) ∧
-      M.CardinalLessOrEqual I k W
+set_predicate Md_ed_fin_d / md_ed_fin_m[𝒞] (ω Δ A) in M using I :=
+  ⟪A ⊆ Δ ∧ ∃ k ∈ ω, ∀ j ∈ ω,
+    ¬ ∃ W, W ⊆ A ∧ (∀ p ∈ W, ∃ i, OrderedPairConvention.Interpretation.satisfies_code_iff(p,j,i)) ∧
+      Formula.satisfies_cardinalLessOrEqual_iff(k,W)⟫
 
-def Md_ed_cover_d (ω Δ H : M.Domain) : Prop :=
-  (∀ A, M.mem A H → Md_ed_fin_d I ω Δ A) ∧
-  ∀ L, M.MemberSubset L Δ → ¬ Finite_d I ω L →
-    ∃ A, M.mem A H ∧ ¬ ∃ J, Md_cell_d L A J ∧ Finite_d I ω J
+set_predicate Md_ed_cover_d / md_ed_cover_m[𝒞] (ω Δ H) in M using I :=
+  ⟪(∀ A ∈ H, Md_ed_fin_d(ω,Δ,A)) ∧ ∀ L, L ⊆ Δ → ¬ Finite_d(ω,L) →
+    ∃ A ∈ H, ¬ ∃ J, Md_cell_d(L,A,J) ∧ Finite_d(ω,J)⟫
 
 /-- 覆盖数的定义以三角域上的所有无限子集作为测试集。 -/
 def Md_ed_cov_d (ω Δ δ : M.Domain) : Prop :=
@@ -78,7 +77,7 @@ private theorem md_pullback_thin_l (Z : M.Models ZFC) {ω C Q Δ G A V : M.Domai
   exact thin n nw ⟨B,X,nb,x,md_le_trans_l I h kw₀ ⟨F,f,inj⟩⟩
 
 /-- 三角指标的一个无限子集必命中任意给定行之上的行。 -/
-private theorem md_tri_unbounded_l (h : M.Models ZF) {ω Δ L k : M.Domain}
+theorem md_tri_unbounded_l (h : M.Models ZF) {ω Δ L k : M.Domain}
     (hω : M.IsOmega ω) (kw : M.mem k ω) (lΔ : M.MemberSubset L Δ)
     (tri : ∀ p, M.mem p Δ ↔ Md_tri_entry_d I ω p) (lf : ¬ Finite_d I ω L) :
     ∃ p j i, M.mem p L ∧ M.mem j ω ∧ M.mem k j ∧ I.Codes p j i := by
