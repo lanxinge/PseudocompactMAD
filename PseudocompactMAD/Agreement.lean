@@ -84,13 +84,12 @@ private set_predicate Md_diff_d / md_diff_m[𝒞] (f g i) in M using I :=
   ⟪∃ a b, Formula.satisfies_orderedPairMem_iff(i, a, f) ∧
     Formula.satisfies_orderedPairMem_iff(i, b, g) ∧ ¬ Formula.satisfies_extensionalEq_iff_eq(a, b)⟫
 
-/-- 首个分歧坐标从模型自己的有序集取最小元。 -/
-theorem md_first_diff_l (h : M.Models ZF) {ω B f g : M.Domain} (hω : M.IsOmega ω)
+/-- 首个分歧坐标从实际序数定义域取最小元。 -/
+theorem md_first_diff_ord_l (h : M.Models ZF) {ω B f g : M.Domain} (o : M.IsOrdinal ω)
     (fF : M.IsSetFunctionFromTo I f ω B) (gF : M.IsSetFunctionFromTo I g ω B) (ne : f ≠ g) :
     ∃ i, M.mem i ω ∧ Md_agree_d I f g i ∧
       ∃ a b, M.PairMember I i a f ∧ M.PairMember I i b g ∧ a ≠ b := by
   let K := ZF.modelsKP h
-  let o := hω.isOrdinal K
   let φ : UnarySchema 2 := {code := closedₛ md_diff_m 𝒞 (.bound 2) (.bound 1) .newest}
   let η := (⟨fun _ => f,fun _ => f⟩ : Env M 1).push g
   have sat i : φ.denote η i ↔ Md_diff_d I f g i := readₛ md_diff_sat_l I h.1 _ _ _ _
@@ -108,5 +107,11 @@ theorem md_first_diff_l (h : M.Models ZF) {ω B f g : M.Domain} (hω : M.IsOmega
   rcases least l ((hit l).mpr ⟨o.transitive i iw l li,u,v,lu,lv,ne⟩) with eq | il
   · exact KP.mem_irrefl_d K l ((h.1.eq_of_same_members i l eq) ▸ li)
   · exact KP.mem_irrefl_d K i ((o.mem iw).transitive l li i il)
+
+theorem md_first_diff_l (h : M.Models ZF) {ω B f g : M.Domain} (hω : M.IsOmega ω)
+    (fF : M.IsSetFunctionFromTo I f ω B) (gF : M.IsSetFunctionFromTo I g ω B) (ne : f ≠ g) :
+    ∃ i, M.mem i ω ∧ Md_agree_d I f g i ∧
+      ∃ a b, M.PairMember I i a f ∧ M.PairMember I i b g ∧ a ≠ b :=
+  md_first_diff_ord_l I h (hω.isOrdinal (ZF.modelsKP h)) fF gF ne
 
 end PseudocompactMAD
