@@ -19,9 +19,6 @@ set_predicate Md_rejected_d / md_rejected_m[𝒞] (ω C J K a) in M using I :=
   ⟪∃ Q b, Q ⊆ K ∧ Finite_d(ω, Q) ∧ b ∈ ω ∧
     ∀ n ∈ J, b ∈ n → Md_trace_d(C, a, n) → ¬ (∀ e ∈ Q, Md_trace_d(C, e, n))⟫
 
-set_predicate Md_insert_d / md_insert_m (A a B) in M :=
-  ⟪∀ x, x ∈ B ↔ x ∈ A ∨ Formula.satisfies_extensionalEq_iff_eq(x, a)⟫
-
 set_predicate Md_core_test_d / md_core_test_m[𝒞] (ω C J K a L) in M using I :=
   ⟪(Md_insert_d(K, a, L) ∧ Md_sfip_d(ω, C, J, L)) ∨
     (Formula.satisfies_extensionalEq_iff_eq(L, K) ∧ ¬ ∃ Q, Md_insert_d(K, a, Q) ∧ Md_sfip_d(ω, C, J, Q))⟫

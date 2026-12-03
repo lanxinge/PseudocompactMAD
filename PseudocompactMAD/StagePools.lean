@@ -1,4 +1,4 @@
-import PseudocompactMAD.StageSplit
+import PseudocompactMAD.StageBudget
 
 /-! # 整个活动候补表的同步淘汰 -/
 
@@ -11,11 +11,6 @@ variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpreta
 
 set_predicate Md_incomp_d / md_incomp_m (p q) in M :=
   ⟪¬ (p ⊆ q ∨ q ⊆ p)⟫
-
-set_predicate Md_pool_code_d / md_pool_code_m[𝒞] (a J ρ L V) in M using I :=
-  ⟪∃ b c, OrderedPairConvention.Interpretation.satisfies_code_iff(a, J, b) ∧
-    OrderedPairConvention.Interpretation.satisfies_code_iff(b, ρ, c) ∧
-    OrderedPairConvention.Interpretation.satisfies_code_iff(c, L, V)⟫
 
 structure Md_pool_d (ω κ c B z T G E C J ρ L V : M.Domain) : Prop where
   blocks : Md_blocks_d I ω C
@@ -39,21 +34,6 @@ structure Md_table_d (ω κ c B z T G E D R : M.Domain) : Prop where
     Md_pool_code_d I a J ρ L V → Md_pool_code_d I a' J' ρ' L' V' →
     M.PairMember I l r V → M.PairMember I l' r' V' → Md_orth_d ω r r'
 
-theorem md_pool_code_eq_l {a J ρ L V J' ρ' L' V' : M.Domain}
-    (h : Md_pool_code_d I a J ρ L V) (g : Md_pool_code_d I a J' ρ' L' V') :
-    J = J' ∧ ρ = ρ' ∧ L = L' ∧ V = V' := by
-  obtain ⟨b,c,ab,bc,cv⟩ := h
-  obtain ⟨b',c',ab',bc',cv'⟩ := g
-  obtain ⟨e,rfl⟩ := I.injective ab ab'
-  obtain ⟨f,rfl⟩ := I.injective bc bc'
-  exact ⟨e,f,I.injective cv cv'⟩
-
-theorem md_pool_code_exists_l (J ρ L V : M.Domain) : ∃ a, Md_pool_code_d I a J ρ L V := by
-  obtain ⟨c,cv⟩ := I.total L V
-  obtain ⟨b,bc⟩ := I.total ρ c
-  obtain ⟨a,ab⟩ := I.total J b
-  exact ⟨a,b,c,ab,bc,cv⟩
-
 theorem md_incomp_orth_l (h : M.Models ZF) {ω κ B z o S α β p q P Q : M.Domain}
     (hω : M.IsOmega ω) (ko : M.IsOrdinal κ) (ak : M.mem α κ) (bk : M.mem β κ)
     (bits : ∀ b, M.mem b B ↔ b = z ∨ b = o) (s : M.IsSetFunction I S)
@@ -65,29 +45,40 @@ theorem md_incomp_orth_l (h : M.Models ZF) {ω κ B z o S α β p q P Q : M.Doma
   · exact md_orth_symm_l (md_label_orth_l I h hω (ko.mem bk) ((ko.mem ak).transitive β ba) bits s qf pf
       (fun e => no (.inr e)) qc pc)
 
-private theorem md_remove_one_size_l (h : M.Models ZF) {ω c L L' : M.Domain}
+/-- 退役处的两个不同标签不可能同时存在。 -/
+private theorem md_one_loss_l (h : M.Models ZF) {ω L L' : M.Domain}
+    (hω : M.IsOmega ω) (one : ∀ p q, M.mem p L → M.mem q L → ¬ M.mem p L' → ¬ M.mem q L' → p = q) :
+    Md_finite_add_d I ω L' L := by
+  classical
+  obtain ⟨D,d⟩ := KP.difference_exists_d (ZF.modelsKP h) L' L
+  refine ⟨D,?_,d⟩
+  by_cases hit : ∃ p, M.mem p D
+  · obtain ⟨p,pd⟩ := hit
+    obtain ⟨e,ze,_⟩ := hω.1.1
+    exact ZF.finite_insert_l I h hω (ZF.finite_empty_l I h hω ze) (fun q =>
+      ⟨fun qd => .inr (one q p ((d q).mp qd).1 ((d p).mp pd).1 ((d q).mp qd).2 ((d p).mp pd).2),
+        fun x => x.elim (fun qe => (ze q qe).elim) (fun eq => eq.symm ▸ pd)⟩)
+  · exact ZF.finite_empty_l I h hω fun p pd => hit ⟨p,pd⟩
+
+theorem md_survivor_size_l (h : M.Models ZF) {ω c L L' D : M.Domain}
     (hω : M.IsOmega ω) (cc : M.IsUncountableCardinal I ω c) (size : M.Equinumerous I L c)
-    (sub : M.MemberSubset L' L) (one : ∀ p q, M.mem p L → M.mem q L → ¬ M.mem p L' → ¬ M.mem q L' → p = q) :
-    M.Equinumerous I L' c := by
-  let K := ZF.modelsKP h
+    (sub : M.MemberSubset L' L) (small : M.CardinalLess I D c)
+    (diff : ∀ p, M.mem p D ↔ M.mem p L ∧ ¬ M.mem p L') : M.Equinumerous I L' c := by
   have le := md_le_trans_l I h (ZF.exists_inclusionInjection h I sub) (size.imp fun _ f => f.1)
   apply Classical.byContradiction
   intro no
-  obtain ⟨A,a⟩ := KP.difference_exists_d K L' L
-  have fin : Finite_d I ω A := by
-    classical
-    by_cases hit : ∃ p, M.mem p A
-    · obtain ⟨p,pa⟩ := hit
-      obtain ⟨e,ze,ew⟩ := hω.1.1
-      exact ZF.finite_insert_l I h hω (ZF.finite_empty_l I h hω ze)
-        (fun q => ⟨fun qa => .inr (one q p ((a q).mp qa).1 ((a p).mp pa).1 ((a q).mp qa).2 ((a p).mp pa).2),
-          fun x => x.elim (fun qe => (ze q qe).elim) (fun eq => eq.symm ▸ pa)⟩)
-    · exact ZF.finite_empty_l I h hω fun p pa => hit ⟨p,pa⟩
-  have union : M.IsUnionOfTwo L L' A := fun p => ⟨fun lp =>
-    (Classical.em (M.mem p L')).elim Or.inl (fun np => .inr ((a p).mpr ⟨lp,np⟩)),
-    fun m => m.elim (sub p) (fun m => ((a p).mp m).1)⟩
-  exact (md_less_union_l I h hω cc ⟨le,no⟩
-    (md_small_by_l I h cc.1 cc.2 (ZF.finite_countable_l I h hω fin)) union).2 size
+  have union : M.IsUnionOfTwo L L' D := fun p => ⟨fun lp =>
+    (Classical.em (M.mem p L')).elim Or.inl (fun np => .inr ((diff p).mpr ⟨lp,np⟩)),
+    fun m => m.elim (sub p) (fun m => ((diff p).mp m).1)⟩
+  exact (md_less_union_l I h hω cc ⟨le,no⟩ small union).2 size
+
+theorem md_table_labels_l {ω κ c B z T G E D R : M.Domain}
+    (t : Md_table_d I ω κ c B z T G E D R) :
+    ∀ C, M.mem C D → ∃ L, Md_pool_labels_d I R C L := by
+  intro C cd
+  obtain ⟨a,ca⟩ := (t.domain C).mp cd
+  obtain ⟨J,ρ,L,V,code,_⟩ := t.pool C a ca
+  exact ⟨L,a,J,ρ,V,ca,code⟩
 
 private set_predicate Md_prune_data_d / md_prune_data_m[𝒞] (R ν C b) in M using I :=
   ⟪∃ a J ρ L V L' V', Formula.satisfies_orderedPairMem_iff(C, a, R) ∧ Md_pool_code_d(a, J, ρ, L, V) ∧
@@ -103,7 +94,7 @@ theorem md_table_prune_l (Z : M.Models ZFC) {ω κ c B z o T G E D R W H S β ν
     (bk : M.mem β κ) (nv : M.IsSetFunctionFromTo I ν β B) (nt : ¬ M.mem ν T)
     (bits : ∀ b, M.mem b B ↔ b = z ∨ b = o) (pc : Md_old_label_d I ω z P ν S) :
     ∃ R', Md_table_d I ω κ c B z W H E D R' ∧
-      (∀ C b, M.PairMember I C b R' → Md_prune_data_d I R ν C b) ∧
+      (∀ C b, M.PairMember I C b R' → Md_prune_data_d I R ν C b) ∧ Md_each_loss_d I ω D R R' ∧
       ∀ C b J ρ L V l r, M.PairMember I C b R' → Md_pool_code_d I b J ρ L V →
         M.PairMember I l r V → Md_orth_d ω P r := by
   let h := ZFC.models_zf_l Z
@@ -124,17 +115,31 @@ theorem md_table_prune_l (Z : M.Models ZFC) {ω κ c B z o T G E D R W H S β ν
     exact ⟨b,(sat C b).mpr ⟨a,J,ρ,L,V,L',V',ca,code,bv,fun p => (l p).trans
       (and_congr_right fun _ => read p),v⟩⟩)
   have back C b (cb : M.PairMember I C b R') := (sat C b).mp (ff C b cb)
-  refine ⟨R',⟨f.1,f.2.1,?_,?_⟩,back,?_⟩
+  have loss : Md_each_loss_d I ω D R R' := by
+    rintro C _ A A' ⟨b,J,ρ,V,cb,bv⟩ ⟨b',J',ρ',V',cb',bv'⟩
+    obtain ⟨a₀,j,i,L,Fi,L',Fi',ca,ac,bc,read,_⟩ := back C b' cb'
+    have eq := a.graph.2 C b a₀ cb ca
+    have old := (md_pool_code_eq_l I (eq ▸ bv) ac).2.2.1
+    have cur := (md_pool_code_eq_l I bv' bc).2.2.1
+    subst A
+    subst A'
+    obtain ⟨_,_,_,_,code,p⟩ := a.pool C a₀ ca
+    obtain ⟨rfl,rfl,rfl,rfl⟩ := md_pool_code_eq_l I ac code
+    apply md_one_loss_l I h hω
+    intro x y xl yl nx ny
+    have comp {p} (pl : M.mem p L) (np : ¬ M.mem p L') : M.MemberSubset ν p ∨ M.MemberSubset p ν :=
+      Classical.byContradiction fun no => np ((read p).mpr ⟨pl,fun e => no (e.elim Or.inr Or.inl)⟩)
+    exact md_retire_one_l I K p.frontier p.limit.1 (ko.mem bk) nv nt x y xl yl (comp xl nx) (comp yl ny)
+  refine ⟨R',⟨f.1,f.2.1,?_,?_⟩,back,loss,?_⟩
   · intro C b cb
     obtain ⟨a',J,ρ,L,V,L',V',ca,code,bv,l,v⟩ := back C b cb
     obtain ⟨J',ρ',Y,U,cd,p⟩ := a.pool C a' ca
     obtain ⟨rfl,rfl,rfl,rfl⟩ := md_pool_code_eq_l I code cd
     have sub : M.MemberSubset L' L := fun x xx => ((l x).mp xx).1
-    have size := md_remove_one_size_l I h hω cc p.size sub (fun x y xl yl nx ny => by
-      classical
-      have comp {p} (pl : M.mem p L) (np : ¬ M.mem p L') : M.MemberSubset ν p ∨ M.MemberSubset p ν :=
-        Classical.byContradiction fun no => np ((l p).mpr ⟨pl,fun e => no (e.elim Or.inr Or.inl)⟩)
-      exact md_retire_one_l I K p.frontier p.limit.1 (ko.mem bk) nv nt x y xl yl (comp xl nx) (comp yl ny))
+    obtain ⟨Q,qf,qr⟩ := loss C (f.input_mem_of_pairMember cb) L L'
+      ⟨a',J,ρ,V,ca,code⟩ ⟨b,J,ρ,V',cb,bv⟩
+    have size := md_survivor_size_l I h hω cc p.size sub
+      (md_small_by_l I h cc.1 cc.2 (ZF.finite_countable_l I h hω qf)) qr
     refine ⟨J,ρ,L',V',bv,p.blocks,p.indices,p.length,p.limit,⟨fun l ll => p.frontier.label l (sub l ll),
       fun x xl xw => ?_,fun x xl α ar q qx => tw q (p.frontier.initial x (sub x xl) α ar q qx)⟩,
       size,v.isSetFunction p.graph,v.isDomainOf p.domain sub,?_⟩

@@ -35,6 +35,7 @@ structure Md_piece_step_d (ω κ c B z F D E ℓ T G R r E' ℓ' W H R' : M.Doma
   splits : M.MemberSubset G H
   indices : Md_keep_indices_d I D R R'
   choices : Md_keep_choices_d I D R R'
+  cost : Md_cost_d I ω κ D T R W R'
 
 /-- 登记全标签和真前缀，留在候补表里的分支与新片正交。 -/
 theorem md_piece_add_l (Z : M.Models ZFC) {ω κ χ c b B z o F U E ℓ T G D R S β ν r : M.Domain}
@@ -79,7 +80,7 @@ theorem md_piece_add_l (Z : M.Models ZFC) {ω κ χ c b B z o F U E ℓ T G D R 
     exact ⟨sel,car,fun x xx => ((e x).mp xx).elim (orth x) (fun eq => eq.symm ▸ md_orth_symm_l
       (g.safe C v J ρ L V l y cv code ly))⟩
   refine ⟨E',ℓ',W,H,R',⟨g.state.tree,g.state.small,g.state.splits,md_ad_add_l a.ad inf orth e,inj,?_,table⟩,
-    e,re,ls,fun p pt => (g.tree p).mpr (.inl pt),g.extend,g.indices,g.choices⟩
+    e,re,ls,fun p pt => (g.tree p).mpr (.inl pt),g.extend,g.indices,g.choices,g.cost⟩
   intro x l xl
   rcases (lr x l).mp xl with xl | ⟨rfl,rfl⟩
   · exact g.state.carries x l xl

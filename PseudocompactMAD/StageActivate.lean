@@ -57,7 +57,8 @@ theorem md_activate_l {ω κ χ c b B z o F U E ℓ T G D R C X : M.Domain}
     (thin : Md_directional_d Jp ω κ C) :
     ∃ W H D' R' a' J ρ L V, Md_live_d Jp ω κ c B z F E ℓ W H D' R' ∧
       M.MemberSubset T W ∧ M.MemberSubset G H ∧ (∀ C', M.mem C' D' ↔ M.mem C' D ∨ C' = C) ∧
-      M.PairMember Jp C a' R' ∧ Md_pool_code_d Jp a' J ρ L V ∧ Md_keep_indices_d Jp D R R' ∧ Md_keep_choices_d Jp D R R' := by
+      M.PairMember Jp C a' R' ∧ Md_pool_code_d Jp a' J ρ L V ∧ Md_keep_indices_d Jp D R R' ∧ Md_keep_choices_d Jp D R R' ∧
+        Md_cost_d Jp ω κ D T R W R' := by
   let h := ZFC.models_zf_l Z
   let K := ZF.modelsKP h
   let ko := cfg.height.1.1
@@ -130,7 +131,7 @@ theorem md_activate_l {ω κ χ c b B z o F U E ℓ T G D R C X : M.Domain}
     (fun C a J ρ L V l r m t ca code lr mt =>
       md_orth_sub_l (step.safe C a J ρ L V l r ca code lr) (data mt).2.1 (fun _ => id))
   refine ⟨W,H,D',R',a',J,ρ,L,V,⟨step.state.tree,step.state.small,step.state.splits,step.state.ad,
-    step.state.labels,step.state.carries,table⟩,fun p pt => (step.tree p).mpr (.inl pt),step.extend,d,ca,code,?_,?_⟩
+    step.state.labels,step.state.carries,table⟩,fun p pt => (step.tree p).mpr (.inl pt),step.extend,d,ca,code,?_,?_,?_⟩
   · intro C' cd j
     refine ⟨fun a => md_index_mono_l Jp rs ((step.indices C' cd j).mp a),fun a => ?_⟩
     obtain ⟨i,ci⟩ := (step.state.table.domain C').mp cd
@@ -141,6 +142,11 @@ theorem md_activate_l {ω κ χ c b B z o F U E ℓ T G D R C X : M.Domain}
     obtain ⟨i,ci⟩ := (step.state.table.domain C').mp cd
     have eq := table.graph.2 C' i b (md_pair_mono_l Jp rs ci) cb
     exact step.choices C' cd l r ⟨i,J,ρ,L,V,ci,eq.symm ▸ p,lr⟩
+  · refine ⟨step.cost.1,?_⟩
+    rintro C' cd A A' l ⟨b,J,ρ,V,cb,p⟩
+    obtain ⟨i,ci⟩ := (step.state.table.domain C').mp cd
+    have eq := table.graph.2 C' i b (md_pair_mono_l Jp rs ci) cb
+    exact step.cost.2 C' cd A A' l ⟨i,J,ρ,V,ci,eq.symm ▸ p⟩
 
 end
 end PseudocompactMAD

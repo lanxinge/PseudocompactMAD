@@ -57,6 +57,7 @@ structure Md_graft_d (ω κ c B z F E ℓ T G D R₀ V N S P W H R : M.Domain) :
     (M.mem p W ∧ (∀ V, ¬ M.PairMember I p V N) ∧ M.PairMember I p U S) ∨ M.PairMember I p U N
   indices : Md_keep_indices_d I D R₀ R
   choices : Md_keep_choices_d I D R₀ R
+  cost : Md_cost_d I ω κ D T R₀ W R
   safe : ∀ C a J ρ L V l r, M.PairMember I C a R → Md_pool_code_d I a J ρ L V →
     M.PairMember I l r V → Md_orth_d ω P r
 
@@ -76,10 +77,11 @@ theorem md_graft_l (Z : M.Models ZFC) {ω κ χ c b B z o F U E ℓ T G D R V N 
   have tw : M.MemberSubset T W := fun p pt => (w p).mpr (.inl pt)
   obtain ⟨H,hp,gh,read⟩ := md_perm_extend_l I h a.splits s tw wt n
     (fun p U pu => ⟨(w p).mpr (.inr (fresh p U pu).1),(fresh p U pu).2⟩)
-  obtain ⟨R',rr,back,safe⟩ := md_table_prune_l I Z cfg.omega cfg.height.1.1 cfg.continuum a.table tw
+  obtain ⟨R',rr,back,loss,safe⟩ := md_table_prune_l I Z cfg.omega cfg.height.1.1 cfg.continuum a.table tw
     (fun p pw pt => comparable p (((w p).mp pw).resolve_left pt)) gh s.sub s.graph bk nv nt cfg.alphabet pc
   refine ⟨W,H,R',⟨wt,md_less_union_l I h cfg.omega cfg.continuum a.small
-    (md_small_by_l I h cfg.continuum.1 cfg.height_lt small.1) w,hp,a.ad,?_,?_,rr⟩,w,gh,read,md_pruned_indices_l I a.table rr.domain back,md_pruned_choices_l I back,safe⟩
+    (md_small_by_l I h cfg.continuum.1 cfg.height_lt small.1) w,hp,a.ad,?_,?_,rr⟩,w,gh,read,md_pruned_indices_l I a.table rr.domain back,md_pruned_choices_l I back,
+    ⟨⟨V,small.1,fun p pw pt => ((w p).mp pw).resolve_left pt⟩,loss⟩,safe⟩
   · exact ⟨⟨a.labels.1.1,a.labels.1.2.1,fun e ee =>
       (a.labels.1.2.2 e ee).imp fun l a => ⟨tw l a.1,a.2⟩⟩,a.labels.2⟩
   · exact fun e l el => (a.carries e l el).imp fun α h => ⟨h.1,h.2.1,md_carry_mono_l I gh h.2.2⟩

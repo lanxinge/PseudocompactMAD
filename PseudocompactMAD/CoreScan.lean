@@ -33,7 +33,7 @@ private theorem md_core_past_l (h : M.Models ZF) (A F : M.Domain) :
   exact ⟨P,fun x => (p x).trans (and_congr_right fun _ => sat x)⟩
 
 /-- 任一有限测试所用的阶段有最大值，故递增核心的并仍有强有限交。 -/
-private theorem md_core_chain_sfip_l (Z : M.Models ZFC) {ω C J F P α : M.Domain}
+theorem md_core_chain_sfip_l (Z : M.Models ZFC) {ω C J F P α : M.Domain}
     (hω : M.IsOmega ω) (j : Md_cof_d ω J) (o : M.IsOrdinal α)
     (sub : ∀ x, M.mem x P → ∃ i, M.mem i α ∧ Md_seen_at_d I F x i)
     (mono : ∀ i k L W, M.mem i k → M.mem k α → M.PairMember I i L F → M.PairMember I k W F → M.MemberSubset L W)

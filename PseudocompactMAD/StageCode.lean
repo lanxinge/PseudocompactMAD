@@ -9,14 +9,14 @@ open YesMetaZFC YesMetaZFC.SetTheory Definitional.Project Pmax
 universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
-private set_predicate Md_blocks_spec_d / md_blocks_spec_m[𝒞] (ω C) in M using I :=
+set_predicate Md_blocks_spec_d / md_blocks_spec_m[𝒞] (ω C) in M using I :=
   ⟪Formula.satisfies_isFunction_iff(C) ∧ Formula.satisfies_isDomain_iff(ω, C) ∧
     (∀ n V, Formula.satisfies_orderedPairMem_iff(n, V, C) → V ⊆ ω ∧ Finite_d(ω, V) ∧ ∃ x, x ∈ V) ∧
     ∀ n m A B, ¬ Formula.satisfies_extensionalEq_iff_eq(n, m) →
       Formula.satisfies_orderedPairMem_iff(n, A, C) → Formula.satisfies_orderedPairMem_iff(m, B, C) →
       ∀ x ∈ A, x ∉ B⟫
 
-private set_predicate Md_pool_spec_d / md_pool_spec_m[𝒞] (ω κ c B z T G E C J ρ L V) in M using I :=
+set_predicate Md_pool_spec_d / md_pool_spec_m[𝒞] (ω κ c B z T G E C J ρ L V) in M using I :=
   ⟪Md_blocks_spec_d(ω, C) ∧ Md_cof_d(ω, J) ∧ ρ ∈ κ ∧ Formula.satisfies_isLimitOrdinal_iff(ρ) ∧
     (∀ l ∈ L, Formula.satisfies_isFunctionFromTo_iff(l, ρ, B)) ∧
     (∀ l ∈ L, l ∉ T) ∧
@@ -62,6 +62,17 @@ set_predicate Md_grow_spec_d / md_grow_spec_m[𝒞] (A E O ℓ T G D R K A' E' O
     Md_keep_indices_d(D,R,R') ∧ Md_keep_choices_d(D,R,R') ∧ ∀ C L W, Formula.satisfies_orderedPairMem_iff(C,L,K) →
       Formula.satisfies_orderedPairMem_iff(C,W,K') → L ⊆ W⟫
 
+theorem md_blocks_read_l {ω C : M.Domain} : Md_blocks_spec_d I ω C ↔ Md_blocks_d I ω C := by
+  constructor <;> rintro ⟨f,d,b,p⟩ <;> exact ⟨f,d,b,p⟩
+
+theorem md_pool_read_l {ω κ c B z T G E C J ρ L V : M.Domain} :
+    Md_pool_spec_d I ω κ c B z T G E C J ρ L V ↔ Md_pool_d I ω κ c B z T G E C J ρ L V := by
+  constructor
+  · rintro ⟨c,j,rk,rl,la,lt,lp,sz,v,vd,b⟩
+    exact ⟨(md_blocks_read_l I).mp c,j,rk,rl,⟨la,lt,lp⟩,sz,v,vd,b⟩
+  · rintro ⟨c,j,rk,rl,⟨la,lt,lp⟩,sz,v,vd,b⟩
+    exact ⟨(md_blocks_read_l I).mpr c,j,rk,rl,la,lt,lp,sz,v,vd,b⟩
+
 theorem md_completed_read_l {ω κ c B z F : M.Domain} {a : Md_stage M} :
     Md_completed_spec_d I ω κ c B z F a.A a.E a.O a.label a.T a.split a.active a.pool a.core ↔
       Md_completed_d I ω κ c B z F a := by
@@ -69,14 +80,14 @@ theorem md_completed_read_l {ω κ c B z F : M.Domain} {a : Md_stage M} :
   · rintro ⟨t,sm,⟨g,d,n,f⟩,ad,l,carry,⟨r,rd,p,c⟩,⟨b,bi,o,od,row,n₀,u⟩,k,kd,kc⟩
     refine ⟨⟨t,sm,⟨g,d,n,f⟩,ad,l,carry,⟨r,rd,?_,c⟩⟩,⟨b,bi,o,od,row,n₀,u⟩,⟨k,kd,kc⟩⟩
     intro C a ca
-    obtain ⟨J,ρ,L,V,code,⟨cf,cd,cb,cx⟩,j,rk,rl,la,lt,lp,sz,v,vd,b⟩ := p C a ca
-    exact ⟨J,ρ,L,V,code,⟨cf,cd,cb,cx⟩,j,rk,rl,⟨la,lt,lp⟩,sz,v,vd,b⟩
+    obtain ⟨J,ρ,L,V,code,pool⟩ := p C a ca
+    exact ⟨J,ρ,L,V,code,(md_pool_read_l I).mp pool⟩
   · intro s
     obtain ⟨⟨t,sm,⟨g,d,n,f⟩,ad,l,carry,⟨r,rd,p,c⟩⟩,⟨b,bi,o,od,row,n₀,u⟩,⟨k,kd,kc⟩⟩ := s
     refine ⟨t,sm,⟨g,d,n,f⟩,ad,l,carry,⟨r,rd,?_,c⟩,⟨b,bi,o,od,row,n₀,u⟩,k,kd,kc⟩
     intro C a ca
-    obtain ⟨J,ρ,L,V,code,⟨cf,cd,cb,cx⟩,j,rk,rl,⟨la,lt,lp⟩,sz,v,vd,b⟩ := p C a ca
-    exact ⟨J,ρ,L,V,code,⟨cf,cd,cb,cx⟩,j,rk,rl,la,lt,lp,sz,v,vd,b⟩
+    obtain ⟨J,ρ,L,V,code,pool⟩ := p C a ca
+    exact ⟨J,ρ,L,V,code,(md_pool_read_l I).mpr pool⟩
 
 theorem md_grow_read_l {a v : Md_stage M} :
     Md_grow_spec_d I a.A a.E a.O a.label a.T a.split a.active a.pool a.core

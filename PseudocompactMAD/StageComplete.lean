@@ -63,15 +63,17 @@ theorem md_finish_parts_l (Z : M.Models ZFC) {ω κ c B z F : M.Domain} {a : Md_
     (live : Md_live_d I ω κ c B z F E' ℓ W H a.active R)
     (labels : M.MemberSubset a.label ℓ) (tree : M.MemberSubset a.T W) (split : M.MemberSubset a.split H)
     (keep : Md_keep_indices_d I a.active a.pool R) (choices : Md_keep_choices_d I a.active a.pool R)
+    (cost : Md_cost_d I ω κ a.active a.T a.pool W R)
     (u : M.IsUnionOfTwo E' a.E P) (fin : Finite_d I ω P) (somePart : ∃ e, M.mem e P)
     (fresh : ∀ e, M.mem e P → ¬ M.mem e a.E) :
     ∃ m v, Md_completed_d I ω κ c B z F v ∧ Md_stage_grow_d I a v ∧
       Md_insert_d a.A m v.A ∧ ¬ M.mem m a.A ∧ M.IsUnionOf m P ∧ v.active = a.active ∧
+      Md_cost_d I ω κ a.active a.T a.pool v.T v.pool ∧
       (∀ C J K L, M.PairMember I C K a.core → M.PairMember I C L v.core →
         Md_index_at_d I a.pool C J → Md_core_test_d I ω C J K m L) := by
   obtain ⟨m,A',O,members,mP,new,ins,owner,_⟩ := md_member_add_l I Z hω s.members live.ad u fin somePart fresh
   obtain ⟨K,cores,test⟩ := md_core_table_step_l I Z s.live.table.graph s.cores keep ins
-  refine ⟨m,⟨A',E',O,ℓ,W,H,a.active,R,K⟩,⟨live,members,cores⟩,?_,ins,new,mP,rfl,test⟩
+  refine ⟨m,⟨A',E',O,ℓ,W,H,a.active,R,K⟩,⟨live,members,cores⟩,?_,ins,new,mP,rfl,cost,test⟩
   refine ⟨fun x hx => (ins x).mpr (.inl hx),fun x hx => (u x).mpr (.inl hx),owner,labels,tree,split,
     fun _ => id,keep,choices,?_⟩
   intro C Q L cq cl
@@ -82,20 +84,20 @@ theorem md_finish_one_l (Z : M.Models ZFC) {ω κ c B z F r E' ℓ W H R : M.Dom
     (hω : M.IsOmega ω) (s : Md_completed_d I ω κ c B z F a)
     (p : Md_piece_step_d I ω κ c B z F a.active a.E a.label a.T a.split a.pool r E' ℓ W H R) :
     ∃ v, Md_completed_d I ω κ c B z F v ∧ Md_stage_grow_d I a v ∧ Md_insert_d a.A r v.A ∧
-      ¬ M.mem r a.A ∧ v.active = a.active ∧
+      ¬ M.mem r a.A ∧ v.active = a.active ∧ Md_cost_d I ω κ a.active a.T a.pool v.T v.pool ∧
       ∀ C J K L, M.PairMember I C K a.core → M.PairMember I C L v.core →
         Md_index_at_d I a.pool C J → Md_core_test_d I ω C J K r L := by
   let h := ZFC.models_zf_l Z
   let Kp := ZF.modelsKP h
   obtain ⟨P,single⟩ := KP.exists_singleton Kp r
   have union : M.IsUnionOfTwo E' a.E P := fun e => (p.pieces e).trans (or_congr Iff.rfl (single e).symm)
-  obtain ⟨m,v,ok,q,ins,fresh,u,eqD,test⟩ := md_finish_parts_l I Z hω s p.state p.labels p.tree p.splits p.indices p.choices
+  obtain ⟨m,v,ok,q,ins,fresh,u,eqD,cost,test⟩ := md_finish_parts_l I Z hω s p.state p.labels p.tree p.splits p.indices p.choices p.cost
     union (md_fin_pair_l I h hω (fun e => (single e).trans ⟨Or.inl,fun e => e.elim id id⟩))
     ⟨r,(single r).mpr rfl⟩ (fun e ep => ((single e).mp ep).symm ▸ p.fresh)
   have mr : m = r := h.1.eq_of_same_members m r fun x => (u x).trans
     ⟨fun ⟨e,ep,xe⟩ => (single e).mp ep ▸ xe,fun xr => ⟨r,(single r).mpr rfl,xr⟩⟩
   subst m
-  exact ⟨v,ok,q,ins,fresh,eqD,test⟩
+  exact ⟨v,ok,q,ins,fresh,eqD,cost,test⟩
 
 def Md_ord_hit_d (ω F : M.Domain) : Prop :=
   ∀ E, Co_ad_family0_d ω E → ∀ Y, M.MemberSubset Y ω → Md_pos_d I ω E Y →

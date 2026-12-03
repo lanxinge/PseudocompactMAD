@@ -9,38 +9,17 @@ open YesMetaZFC YesMetaZFC.SetTheory Definitional.Project
 universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
-set_predicate Md_finite_add_d / md_finite_add_m[𝒞] (ω A B) in M using I :=
-  ⟪∃ D, Finite_d(ω,D) ∧ ∀ x, x ∈ D ↔ x ∈ B ∧ x ∉ A⟫
-
-theorem md_finite_add_refl_l (h : M.Models ZF) {ω A : M.Domain} (hω : M.IsOmega ω) :
-    Md_finite_add_d I ω A A := by
-  obtain ⟨D,e⟩ := KP.exists_empty (ZF.modelsKP h)
-  exact ⟨D,ZF.finite_empty_l I h hω e,fun x => iff_of_false (e x) (fun a => a.2 a.1)⟩
-
-theorem md_finite_add_insert_l (h : M.Models ZF) {ω A B e L : M.Domain}
-    (hω : M.IsOmega ω) (f : Md_finite_add_d I ω A B) (ins : Md_insert_d B e L) : Md_finite_add_d I ω A L := by
-  classical
-  obtain ⟨D,df,d⟩ := f
-  by_cases ea : M.mem e A
-  · exact ⟨D,df,fun x => (d x).trans ⟨fun a => ⟨(ins x).mpr (.inl a.1),a.2⟩,fun a =>
-      ⟨((ins x).mp a.1).resolve_right (fun e => a.2 (e.symm ▸ ea)),a.2⟩⟩⟩
-  · obtain ⟨P,p⟩ := KP.exists_insert (ZF.modelsKP h) D e
-    exact ⟨P,ZF.finite_insert_l I h hω df p,fun x => (p x).trans ⟨fun a => a.elim
-      (fun xd => ⟨(ins x).mpr (.inl ((d x).mp xd).1),((d x).mp xd).2⟩)
-      (fun eq => ⟨(ins x).mpr (.inr eq),eq.symm ▸ ea⟩),fun a => ((ins x).mp a.1).imp_left
-        (fun xb => (d x).mpr ⟨xb,a.2⟩)⟩⟩
-
-def Md_resolved_d (ω C A J K : M.Domain) : Prop :=
-  Md_cof_d ω J ∧ M.MemberSubset K A ∧ Finite_d I ω K ∧ (∃ a, M.mem a K) ∧
-  ∀ n, M.mem n J → ∀ V, M.PairMember I n V C →
-    (∀ x, M.mem x V → ∃ a, M.mem a K ∧ M.mem x a) ∧ ∀ a, M.mem a K → Md_trace_d I C a n
+set_predicate Md_resolved_d / md_resolved_m[𝒞] (ω C A J K) in M using I :=
+  ⟪Md_cof_d(ω,J) ∧ K ⊆ A ∧ Finite_d(ω,K) ∧ (∃ a, a ∈ K) ∧
+    ∀ n ∈ J, ∀ V, Formula.satisfies_orderedPairMem_iff(n,V,C) →
+      (∀ x ∈ V, ∃ a ∈ K, x ∈ a) ∧ ∀ a ∈ K, Md_trace_d(C,a,n)⟫
 
 private set_predicate Md_cover_progress_d / md_cover_progress_m[𝒞]
     (ω κ c B z F C J G H₀ A E O ℓ T S D R K i) in M using I :=
   ⟪∃ A' E' O' ℓ' T' S' D' R' K' J' W,
     Md_completed_spec_d(ω,κ,c,B,z,F,A',E',O',ℓ',T',S',D',R',K') ∧
     Md_grow_spec_d(A,E,O,ℓ,T,S,D,R,K,A',E',O',ℓ',T',S',D',R',K') ∧
-    Formula.satisfies_extensionalEq_iff_eq(D',D) ∧ Md_finite_add_d(ω,A,A') ∧
+    Formula.satisfies_extensionalEq_iff_eq(D',D) ∧ Md_finite_add_d(ω,A,A') ∧ Md_cost_d(ω,κ,D,T,R,T',R') ∧
     Md_cof_d(ω,J') ∧ J' ⊆ J ∧ H₀ ⊆ W ∧ W ⊆ A' ∧ Finite_d(ω,W) ∧
     (∀ n ∈ J', ∀ a ∈ W, Md_trace_d(C,a,n)) ∧
     ∀ j ∈ i, ∀ n ∈ J', ∀ x, Md_res_at_d(G,n,j,x) → ∃ a ∈ W, x ∈ a⟫
@@ -53,7 +32,7 @@ theorem md_covered_visit_l (Z : M.Models ZFC) {ω κ χ c b B z o F U C H Z₀ :
     (cover : ∀ n V, M.PairMember I n V C → ∀ x, M.mem x V →
       M.mem x Z₀ ∨ ∃ a, M.mem a H ∧ M.mem x a) :
     ∃ v J K, Md_completed_d I ω κ c B z F v ∧ Md_stage_grow_d I a v ∧ v.active = a.active ∧
-      Md_finite_add_d I ω a.A v.A ∧ Md_resolved_d I ω C v.A J K := by
+      Md_finite_add_d I ω a.A v.A ∧ Md_cost_d I ω κ a.active a.T a.pool v.T v.pool ∧ Md_resolved_d I ω C v.A J K := by
   let h := ZFC.models_zf_l Z
   let Kp := ZF.modelsKP h
   let o := cfg.omega.isOrdinal Kp
@@ -77,17 +56,19 @@ theorem md_covered_visit_l (Z : M.Models ZFC) {ω κ χ c b B z o F U C H Z₀ :
       by_cases ne : ∃ d, M.mem d i
       · obtain ⟨p,pw,pi⟩ := cfg.omega.exists_predecessor_of_mem_of_nonempty h iw ne
         have pk := iK.elim (fun e => e ▸ pi.predecessor_mem) (fun ik => (o.mem kw).transitive i ik p pi.predecessor_mem)
-        obtain ⟨A,E,O,ℓ,T,S,D,R,K,M₀,W,spec,gr,eqD,fin,cof,mj,h₀,wa,wf,trace,old⟩ := ih p pi.predecessor_mem
+        obtain ⟨A,E,O,ℓ,T,S,D,R,K,M₀,W,spec,gr,eqD,fin,cost,cof,mj,h₀,wa,wf,trace,old⟩ := ih p pi.predecessor_mem
         let v : Md_stage M := ⟨A,E,O,ℓ,T,S,D,R,K⟩
         have vs : Md_completed_d I ω κ c B z F v := (md_completed_read_l I (a := v)).mp spec
         have vg := (md_grow_read_l I (a := a) (v := v)).mp gr
-        obtain ⟨q,e,M₁,qs,qg,eq,ins,ev,mm,inf,added⟩ :=
+        obtain ⟨q,e,M₁,qs,qg,eq,spent,ins,ev,mm,inf,added⟩ :=
           md_covered_take_l I Z cfg vs hit cC cof mj g dom rows pk
         obtain ⟨W',w⟩ := KP.exists_insert Kp W e
         refine ⟨q.A,q.E,q.O,q.label,q.T,q.split,q.active,q.pool,q.core,M₁,W',
           (md_completed_read_l I (a := q)).mpr qs,
           (md_grow_read_l I (a := a) (v := q)).mpr (md_stage_grow_trans_l I s.cores.domain vs.cores.domain vg qg),
-          eq.trans eqD,ins.elim (fun eq => eq.symm ▸ fin) (md_finite_add_insert_l I h cfg.omega fin),inf,
+          eq.trans eqD,ins.elim (fun eq => eq.symm ▸ fin) (md_finite_add_insert_l I h cfg.omega fin),
+          md_cost_comp_l I h cfg.omega cfg.height vg.active
+            (fun C cd => md_table_labels_l I vs.live.table C (vg.active C cd)) cost spent,inf,
           fun n hn => mj n (mm n hn),fun a ha => (w a).mpr (.inl (h₀ a ha)),
           fun a ha => ((w a).mp ha).elim (fun aw => qg.members a (wa a aw)) (fun eq => eq.symm ▸ ev),
           ZF.finite_insert_l I h cfg.omega wf w,?_,?_⟩
@@ -106,10 +87,10 @@ theorem md_covered_visit_l (Z : M.Models ZFC) {ω κ χ c b B z o F U C H Z₀ :
             exact ⟨e,(w e).mpr (.inr rfl),added n nm x (e' ▸ xu)⟩
       · exact ⟨a.A,a.E,a.O,a.label,a.T,a.split,a.active,a.pool,a.core,J,H₀,
           (md_completed_read_l I (a := a)).mpr s,(md_grow_read_l I (a := a) (v := a)).mpr
-            (md_stage_grow_refl_l I s.cores.graph),rfl,md_finite_add_refl_l I h cfg.omega,
+            (md_stage_grow_refl_l I s.cores.graph),rfl,md_finite_add_refl_l I h cfg.omega,md_cost_refl_l I h cfg.omega s.live.table.graph,
           j,fun _ => id,fun _ => id,fun a aH => ha a (hh a aH),ZF.finite_subset_l I h hf hh,
           fun n nj a ah => ((hhit n nj a).mp ah).2,fun u ui => (ne ⟨u,ui⟩).elim⟩
-  obtain ⟨A,E,O,ℓ,T,S,D,R,K,M₀,W,spec,gr,eqD,fin,cof,mj,h₀,wa,wf,trace,old⟩ := all
+  obtain ⟨A,E,O,ℓ,T,S,D,R,K,M₀,W,spec,gr,eqD,fin,cost,cof,mj,h₀,wa,wf,trace,old⟩ := all
   let v : Md_stage M := ⟨A,E,O,ℓ,T,S,D,R,K⟩
   have covers n (nm : M.mem n M₀) V (nv : M.PairMember I n V C) x (xv : M.mem x V) :
       ∃ a, M.mem a W ∧ M.mem x a := by
@@ -128,6 +109,6 @@ theorem md_covered_visit_l (Z : M.Models ZFC) {ω κ χ c b B z o F U C H Z₀ :
     obtain ⟨x,xv⟩ := (cC.block n V nv).2.2
     exact (covers n nm V nv x xv).imp fun a h => h.1
   exact ⟨v,M₀,W,(md_completed_read_l I (a := v)).mp spec,(md_grow_read_l I (a := a) (v := v)).mp gr,
-    eqD,fin,cof,wa,wf,nonempty,fun n nm V nv => ⟨covers n nm V nv,trace n nm⟩⟩
+    eqD,fin,cost,cof,wa,wf,nonempty,fun n nm V nv => ⟨covers n nm V nv,trace n nm⟩⟩
 
 end PseudocompactMAD
