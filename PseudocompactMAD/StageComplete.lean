@@ -57,6 +57,26 @@ theorem md_stage_grow_trans_l {a v w : Md_stage M}
   obtain ⟨L,cl⟩ := (vd C).mp (p.active C ca)
   exact q.cores C L W cl cw x (p.cores C K L ck cl x xk)
 
+/-- 已活动的行从旧核继承非空性，新活动的行由启用时登记的成员见证。 -/
+theorem md_core_nonempty_grow_l {a v : Md_stage M}
+    (ad : M.IsDomainOf I a.active a.core) (g : Md_stage_grow_d I a v)
+    (old : Md_core_nonempty_d I a.core)
+    (new : ∀ C L, M.PairMember I C L v.core → ¬ M.mem C a.active → ∃ r, M.mem r L) :
+    Md_core_nonempty_d I v.core := by
+  classical
+  intro C L cl
+  by_cases ca : M.mem C a.active
+  · obtain ⟨P,cp⟩ := (ad C).mp ca
+    exact (old C P cp).imp fun r rp => g.cores C P L cp cl r rp
+  · exact new C L cl ca
+
+theorem md_core_nonempty_same_l {a v : Md_stage M}
+    (ad : M.IsDomainOf I a.active a.core) (vd : M.IsDomainOf I v.active v.core)
+    (g : Md_stage_grow_d I a v) (eq : v.active = a.active) :
+    Md_core_nonempty_d I a.core → Md_core_nonempty_d I v.core :=
+  fun old => md_core_nonempty_grow_l I ad g old
+    (fun C L cl no => (no (eq ▸ (vd C).mpr ⟨L,cl⟩)).elim)
+
 /-- 一次登记完所有新片，再让合并后的实际成员参加全部核心测试。 -/
 theorem md_finish_parts_l (Z : M.Models ZFC) {ω κ c B z F : M.Domain} {a : Md_stage M}
     {E' ℓ W H R P : M.Domain} (hω : M.IsOmega ω) (s : Md_completed_d I ω κ c B z F a)

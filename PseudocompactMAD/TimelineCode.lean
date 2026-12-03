@@ -70,7 +70,7 @@ set_predicate Md_ledger_spec_d / md_ledger_spec_m[𝒞] (ω Q D A) in M using I 
 
 set_predicate Md_ready_d / md_ready_m[𝒞] (ω κ c B z F s) in M using I :=
   ⟪∃ A E O ℓ T S D R K Q, Md_stage_record_d(s,A,E,O,ℓ,T,S,D,R,K,Q) ∧
-    Md_completed_spec_d(ω,κ,c,B,z,F,A,E,O,ℓ,T,S,D,R,K) ∧ Md_ledger_spec_d(ω,Q,D,A)⟫
+    Md_completed_spec_d(ω,κ,c,B,z,F,A,E,O,ℓ,T,S,D,R,K) ∧ Md_ledger_spec_d(ω,Q,D,A) ∧ Md_core_nonempty_d(K)⟫
 
 set_predicate Md_record_grow_d / md_record_grow_m[𝒞] (s t) in M using I :=
   ⟪∃ A E O ℓ T S D R K Q A' E' O' ℓ' T' S' D' R' K' Q',
@@ -160,6 +160,7 @@ structure Md_stage_history_d (ω κ c B z F H α : M.Domain) : Prop where
     Md_cost_d I ω κ a.active a.T a.pool v.T v.pool
   limits : ∀ {i a Q}, M.IsLimitOrdinal i → Md_at_d I H i a Q →
     ∃ G, M.IsRestrictionOf I G H i ∧ Md_limit_state_d I G a Q
+  nonempty : ∀ i a Q, Md_at_d I H i a Q → Md_core_nonempty_d I a.core
 
 theorem md_at_index_l {ω κ c B z F H α i Q : M.Domain} {a : Md_stage M}
     (h : Md_stage_history_d I ω κ c B z F H α) (x : Md_at_d I H i a Q) : M.mem i α :=

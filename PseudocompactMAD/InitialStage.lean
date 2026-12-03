@@ -174,6 +174,7 @@ theorem md_recursion_with_splits_l {ω κ χ c b B z o F U : M.Domain}
     cfg.continuum.1 cfg.height_lt cfg.reals count cfg.alphabet cfg.distinct cfg.fixed
   obtain ⟨S,s₀,H,sched,code,hist,run⟩ := md_recursion_from_l Z cfg ord fat thin seed.completed
     (fun C cq => (seed.empty C cq).elim)
+    (fun C L cl => cl.elim fun p pp => (seed.empty p (seed.cores ▸ pp.2)).elim)
   exact ⟨S,s₀,H,a,Q,sched,code,seed,hist,run⟩
 
 end

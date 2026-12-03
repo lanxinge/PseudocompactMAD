@@ -78,11 +78,11 @@ theorem md_transition_domain_l (ext : Extensional M) {ω κ c B z o F S a₀ H I
 theorem md_read_recursion_l (ext : Extensional M) {ω κ c B z o F S a₀ H α : M.Domain}
     (r : M.IsRecursiveSequence I (Md_transition_d I ω κ c B z o F S a₀) H α) :
     Md_stage_history_d I ω κ c B z F H α := by
-  refine ⟨r.1,?_,?_,?_,?_⟩
+  refine ⟨r.1,?_,?_,?_,?_,?_⟩
   · intro i ia
     obtain ⟨s,is⟩ := (r.1.2.2 i).mp ia
     obtain ⟨R,rs,step⟩ := r.2 i ia s is
-    obtain ⟨A,E,O,ℓ,T,G,D,P,K,Q,record,ok,ledger⟩ := step.1
+    obtain ⟨A,E,O,ℓ,T,G,D,P,K,Q,record,ok,ledger,_⟩ := step.1
     exact ⟨⟨A,E,O,ℓ,T,G,D,P,K⟩,Q,⟨s,is,record⟩,(md_completed_read_l I).mp ok,ledger⟩
   · intro i j a b Q P ij ia jb
     obtain ⟨s,is,sa⟩ := ia
@@ -112,5 +112,10 @@ theorem md_read_recursion_l (ext : Extensional M) {ω κ c B z o F S a₀ H α :
       (md_transition_domain_l I ext (r.1.restriction iα rs) step).2.2 lim
     obtain ⟨rfl,rfl⟩ := md_record_eq_l I (a := ⟨A,E,O,ℓ,T,G,D,V,K⟩) p sa
     exact ⟨R,rs,q⟩
+  · intro i a Q ia
+    obtain ⟨s,is,sa⟩ := ia
+    obtain ⟨_,_,step⟩ := r.2 i ((r.1.2.2 i).mpr ⟨s,is⟩) s is
+    obtain ⟨A,E,O,ℓ,T,G,D,R,K,P,record,_,_,full⟩ := step.1
+    exact (md_record_eq_l I (a := ⟨A,E,O,ℓ,T,G,D,R,K⟩) record sa).1 ▸ full
 
 end PseudocompactMAD

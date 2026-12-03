@@ -74,7 +74,8 @@ theorem md_pair_task_l {ω κ χ c b B z o F U C X Q : M.Domain} {a : Md_stage M
     (ord : Md_ord_hit_d Jp ω F) (fat : Md_fat_hit_d Jp ω F) (thin : Md_directional_d Jp ω κ C) :
     ∃ v Q', Md_completed_d Jp ω κ c B z F v ∧ Md_stage_grow_d Jp a v ∧ Md_ledger_d Jp ω Q' v ∧
       M.MemberSubset Q Q' ∧ Md_finite_add_d Jp ω a.A v.A ∧
-      Md_cost_d Jp ω κ a.active a.T a.pool v.T v.pool ∧ Md_pair_receipt_d Jp ω C X Q' a v := by
+      Md_cost_d Jp ω κ a.active a.T a.pool v.T v.pool ∧ Md_pair_receipt_d Jp ω C X Q' a v ∧
+      (Md_core_nonempty_d Jp a.core → Md_core_nonempty_d Jp v.core) := by
   classical
   let h := ZFC.models_zf_l Z
   let K := ZF.modelsKP h
@@ -88,11 +89,12 @@ theorem md_pair_task_l {ω κ χ c b B z o F U C X Q : M.Domain} {a : Md_stage M
     by_cases pos : Md_pos_d Jp ω a.E Y
     · obtain ⟨m,v,K,ok,g,ins,_,ck,mk,eq,cost,r,inf,rm,rx⟩ := md_repair_l Jp Z cfg s ord idx y pos
       exact ⟨v,Q,ok,g,md_ledger_mono_l Jp l g.members (fun B b => eq.symm ▸ (l B b).1),fun _ => id,
-        md_finite_add_insert_l Jp h cfg.omega zero ins,cost,.inr (.inr ⟨active,J,Y,idx,y,.inr ⟨K,m,r,ck,mk,inf,rm,rx⟩⟩)⟩
+        md_finite_add_insert_l Jp h cfg.omega zero ins,cost,.inr (.inr ⟨active,J,Y,idx,y,.inr ⟨K,m,r,ck,mk,inf,rm,rx⟩⟩),
+        md_core_nonempty_same_l Jp s.cores.domain ok.cores.domain g eq⟩
     · exact ⟨a,Q,s,md_stage_grow_refl_l Jp s.cores.graph,l,fun _ => id,zero,idle,
-        .inr (.inr ⟨active,J,Y,idx,y,.inl pos⟩)⟩
+        .inr (.inr ⟨active,J,Y,idx,y,.inl pos⟩),id⟩
   · by_cases resolved : M.mem C Q
-    · exact ⟨a,Q,s,md_stage_grow_refl_l Jp s.cores.graph,l,fun _ => id,zero,idle,.inl resolved⟩
+    · exact ⟨a,Q,s,md_stage_grow_refl_l Jp s.cores.graph,l,fun _ => id,zero,idle,.inl resolved,id⟩
     · obtain ⟨e,empty⟩ := KP.exists_empty K
       obtain ⟨Y,y⟩ := md_block_out_l Jp h ω C ω e
       have supp : Md_support_d Jp ω C Y := fun x xy => ((y x).mp xy).2.2
@@ -105,15 +107,22 @@ theorem md_pair_task_l {ω κ χ c b B z o F U C X Q : M.Domain} {a : Md_stage M
           (fun n V nv x xv => cov x ((y x).mpr ⟨(cC.block n V nv).1 x xv,empty x,
             n,(cC.domain n).mpr ⟨V,nv⟩,V,nv,xv⟩))
         obtain ⟨Q',add⟩ := KP.exists_insert K Q C
-        refine ⟨v,Q',ok,g,?_,fun C hc => (add C).mpr (.inl hc),fin,cost,.inl ((add C).mpr (.inr rfl))⟩
+        refine ⟨v,Q',ok,g,?_,fun C hc => (add C).mpr (.inl hc),fin,cost,.inl ((add C).mpr (.inr rfl)),
+          md_core_nonempty_same_l Jp s.cores.domain ok.cores.domain g eq⟩
         intro B b
         rcases (add B).mp b with old | rfl
         · exact md_ledger_mono_l Jp l g.members (fun B b => eq.symm ▸ (l B b).1) B old
         · exact ⟨eq.symm ▸ active,J,W,done⟩
       · obtain ⟨r,v,K,ok,g,ins,_,ck,rk,add,cost⟩ := md_activate_complete_l Z cfg s cC ⟨supp,pos⟩ active fat thin
         refine ⟨v,Q,ok,g,md_ledger_mono_l Jp l g.members ?_,fun _ => id,
-          md_finite_add_insert_l Jp h cfg.omega zero ins,cost,.inr (.inl ⟨active,(add C).mpr (.inr rfl),K,r,ck,rk⟩)⟩
-        exact fun B b ba => ((add B).mp ba).elim (l B b).1 (fun eq => resolved (eq ▸ b))
+          md_finite_add_insert_l Jp h cfg.omega zero ins,cost,.inr (.inl ⟨active,(add C).mpr (.inr rfl),K,r,ck,rk⟩),?_⟩
+        · exact fun B b ba => ((add B).mp ba).elim (l B b).1 (fun eq => resolved (eq ▸ b))
+        · intro old
+          apply md_core_nonempty_grow_l Jp s.cores.domain g old
+          intro D W dw no
+          have e := ((add D).mp ((ok.cores.domain D).mpr ⟨W,dw⟩)).resolve_left no
+          subst D
+          exact ⟨r,(ok.cores.graph.2 C K W ck dw) ▸ rk⟩
 
 /-- 成对任务及其补足步骤，显式给出任务完成时和后继时的状态。 -/
 theorem md_successor_pair_l {ω κ χ c b B z o F U C X Q : M.Domain} {a : Md_stage M}
@@ -122,13 +131,15 @@ theorem md_successor_pair_l {ω κ χ c b B z o F U C X Q : M.Domain} {a : Md_st
     (ord : Md_ord_hit_d Jp ω F) (fat : Md_fat_hit_d Jp ω F) (thin : Md_directional_d Jp ω κ C) :
     ∃ v w Q', Md_completed_d Jp ω κ c B z F v ∧ Md_pair_receipt_d Jp ω C X Q' a v ∧
       Md_completed_d Jp ω κ c B z F w ∧ Md_stage_grow_d Jp a w ∧ Md_stage_grow_d Jp v w ∧ Md_ledger_d Jp ω Q' w ∧
-      M.MemberSubset Q Q' ∧ Md_finite_add_d Jp ω a.A w.A ∧ Md_cost_d Jp ω κ a.active a.T a.pool w.T w.pool ∧ ∃ r, M.mem r w.A ∧ ¬ M.mem r a.A := by
-  obtain ⟨v,Q',ok,g,lv,sub,fin,cost,receipt⟩ := md_pair_task_l Z cfg s l cC ord fat thin (X := X)
+      M.MemberSubset Q Q' ∧ Md_finite_add_d Jp ω a.A w.A ∧ Md_cost_d Jp ω κ a.active a.T a.pool w.T w.pool ∧ (∃ r, M.mem r w.A ∧ ¬ M.mem r a.A) ∧
+      (Md_core_nonempty_d Jp a.core → Md_core_nonempty_d Jp w.core) := by
+  obtain ⟨v,Q',ok,g,lv,sub,fin,cost,receipt,full⟩ := md_pair_task_l Z cfg s l cC ord fat thin (X := X)
   obtain ⟨w,done,vg,eq,spent,fin,nonzero⟩ := md_padding_l Jp Z cfg ok ord g.members fin
   exact ⟨v,w,Q',ok,receipt,done,md_stage_grow_trans_l Jp s.cores.domain ok.cores.domain g vg,vg,
     md_ledger_mono_l Jp lv vg.members (fun C c => eq.symm ▸ (lv C c).1),sub,fin,
     md_cost_comp_l Jp (ZFC.models_zf_l Z) cfg.omega cfg.height g.active
-      (fun C cd => md_table_labels_l Jp ok.live.table C (g.active C cd)) cost spent,nonzero⟩
+      (fun C cd => md_table_labels_l Jp ok.live.table C (g.active C cd)) cost spent,nonzero,
+    fun old => md_core_nonempty_same_l Jp ok.cores.domain done.cores.domain vg eq (full old)⟩
 
 end
 
@@ -138,7 +149,8 @@ theorem md_successor_max_l (Z : M.Models ZFC) {ω κ χ c b B z o F U X Q : M.Do
     (l : Md_ledger_d I ω Q a) (ord : Md_ord_hit_d I ω F) (inf : Md_cof_d ω X) :
     ∃ v, Md_completed_d I ω κ c B z F v ∧ Md_stage_grow_d I a v ∧ Md_ledger_d I ω Q v ∧
       Md_finite_add_d I ω a.A v.A ∧ Md_cost_d I ω κ a.active a.T a.pool v.T v.pool ∧ (∃ r, M.mem r v.A ∧ ¬ M.mem r a.A) ∧
-      ∃ e, M.mem e v.A ∧ Md_meet_cof_d ω X e := by
+      (∃ e, M.mem e v.A ∧ Md_meet_cof_d ω X e) ∧
+      (Md_core_nonempty_d I a.core → Md_core_nonempty_d I v.core) := by
   classical
   let h := ZFC.models_zf_l Z
   have zero := md_finite_add_refl_l I h (A := a.A) cfg.omega
@@ -146,13 +158,15 @@ theorem md_successor_max_l (Z : M.Models ZFC) {ω κ χ c b B z o F U X Q : M.Do
   · obtain ⟨r,v,ok,g,ins,na,ri,rx,eq,cost⟩ := md_stage_plain_l I Z cfg s ord inf.1 pos
     have rv := (ins r).mpr (.inr rfl)
     exact ⟨v,ok,g,md_ledger_mono_l I l g.members (fun C c => eq.symm ▸ (l C c).1),
-      md_finite_add_insert_l I h cfg.omega zero ins,cost,⟨r,rv,na⟩,r,rv,
-      fun b bw => (ri.2 b bw).imp fun x a => ⟨rx x a.1,a.1,a.2⟩⟩
+      md_finite_add_insert_l I h cfg.omega zero ins,cost,⟨r,rv,na⟩,⟨r,rv,
+      fun b bw => (ri.2 b bw).imp fun x a => ⟨rx x a.1,a.1,a.2⟩⟩,
+      md_core_nonempty_same_l I s.cores.domain ok.cores.domain g eq⟩
   · obtain ⟨D,_,d⟩ := md_bound_ideal_l h cfg.omega
     have cover := (md_owner_cover_l I h cfg.omega s.members).mp (Classical.byContradiction fun no =>
       pos ((md_pos_covered_l I h (E := a.E) cfg.omega inf.1 d).mpr no))
     obtain ⟨e,ea,meet⟩ := md_cof_covered_hit_l I Z cfg.omega inf d cover
     obtain ⟨v,ok,g,eq,cost,fin,added⟩ := md_padding_l I Z cfg s ord (fun _ => id) zero
-    exact ⟨v,ok,g,md_ledger_mono_l I l g.members (fun C c => eq.symm ▸ (l C c).1),fin,cost,added,e,g.members e ea,meet⟩
+    exact ⟨v,ok,g,md_ledger_mono_l I l g.members (fun C c => eq.symm ▸ (l C c).1),fin,cost,added,⟨e,g.members e ea,meet⟩,
+      md_core_nonempty_same_l I s.cores.domain ok.cores.domain g eq⟩
 
 end PseudocompactMAD

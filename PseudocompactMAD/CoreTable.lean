@@ -9,6 +9,9 @@ open YesMetaZFC YesMetaZFC.SetTheory Definitional.Project
 universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
+set_predicate Md_core_nonempty_d / md_core_nonempty_m[𝒞] (K) in M using I :=
+  ⟪∀ C L, Formula.satisfies_orderedPairMem_iff(C,L,K) → ∃ r, r ∈ L⟫
+
 structure Md_core_table_d (ω A D R K : M.Domain) : Prop where
   graph : M.IsSetFunction I K
   domain : M.IsDomainOf I D K

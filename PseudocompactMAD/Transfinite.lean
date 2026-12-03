@@ -12,8 +12,8 @@ variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpreta
 
 private theorem md_ready_code_l {ω κ c B z F s Q : M.Domain} {a : Md_stage M}
     (code : Md_stage_decode_d I s a Q) (ok : Md_completed_d I ω κ c B z F a)
-    (ledger : Md_ledger_d I ω Q a) : Md_ready_d I ω κ c B z F s :=
-  ⟨a.A,a.E,a.O,a.label,a.T,a.split,a.active,a.pool,a.core,Q,code,(md_completed_read_l I).mpr ok,ledger⟩
+    (ledger : Md_ledger_d I ω Q a) (full : Md_core_nonempty_d I a.core) : Md_ready_d I ω κ c B z F s :=
+  ⟨a.A,a.E,a.O,a.label,a.T,a.split,a.active,a.pool,a.core,Q,code,(md_completed_read_l I).mpr ok,ledger,full⟩
 
 private theorem md_growth_code_l {s t Q P : M.Domain} {a b : Md_stage M}
     (r : Md_stage_decode_d I s a Q) (r' : Md_stage_decode_d I t b P)
@@ -29,18 +29,19 @@ private theorem md_apply_task_l {ω κ χ c b B z o F U Q p : M.Domain} {a : Md_
     (cfg : Md_stage_cfg_d Jp ω κ χ c b B z o F U)
     (ord : Md_ord_hit_d Jp ω F) (fat : Md_fat_hit_d Jp ω F)
     (thin : ∀ C, Md_blocks_d Jp ω C → Md_directional_d Jp ω κ C)
-    (ok : Md_completed_d Jp ω κ c B z F a) (ledger : Md_ledger_d Jp ω Q a) (task : Md_task_d Jp ω z o p) :
+    (ok : Md_completed_d Jp ω κ c B z F a) (ledger : Md_ledger_d Jp ω Q a)
+    (full : Md_core_nonempty_d Jp a.core) (task : Md_task_d Jp ω z o p) :
     ∃ v Q', Md_completed_d Jp ω κ c B z F v ∧ Md_ledger_d Jp ω Q' v ∧ Md_stage_grow_d Jp a v ∧
       M.MemberSubset Q Q' ∧ Md_cost_d Jp ω κ a.active a.T a.pool v.T v.pool ∧ Md_finite_add_d Jp ω a.A v.A ∧
-      (∃ r, M.mem r v.A ∧ ¬ M.mem r a.A) ∧ Md_task_effect_d Jp ω z o p a.active a.pool a.E v.A v.active v.core Q' := by
+      (∃ r, M.mem r v.A ∧ ¬ M.mem r a.A) ∧ Md_task_effect_d Jp ω z o p a.active a.pool a.E v.A v.active v.core Q' ∧ Md_core_nonempty_d Jp v.core := by
   rcases task with ⟨X,px,x⟩ | ⟨t,C,X,pt,cx,bc,_⟩
-  · obtain ⟨v,done,g,l,fin,cost,added,meet⟩ := md_successor_max_l Jp Z cfg ok ledger ord x
-    exact ⟨v,Q,done,l,g,fun _ => id,cost,fin,added,.inl ⟨X,px,x,meet⟩⟩
+  · obtain ⟨v,done,g,l,fin,cost,added,meet,keep⟩ := md_successor_max_l Jp Z cfg ok ledger ord x
+    exact ⟨v,Q,done,l,g,fun _ => id,cost,fin,added,.inl ⟨X,px,x,meet⟩,keep full⟩
   · have cC := (md_blocks_read_l Jp).mp bc
-    obtain ⟨v,w,Q',before,rec,done,g,step,l,sub,fin,cost,added⟩ :=
+    obtain ⟨v,w,Q',before,rec,done,g,step,l,sub,fin,cost,added,keep⟩ :=
       md_successor_pair_l Z cfg ok ledger cC ord fat (thin C cC) (X := X)
     exact ⟨w,Q',done,l,g,sub,cost,fin,added,.inr
-      ⟨t,C,X,pt,cx,md_receipt_grow_l Jp step before.cores.domain done.cores.domain rec⟩⟩
+      ⟨t,C,X,pt,cx,md_receipt_grow_l Jp step before.cores.domain done.cores.domain rec⟩,keep full⟩
 
 /-- 一个真实的内部初段可以按零、后继或极限规则继续。 -/
 theorem md_transition_extend_l {ω κ χ c b B z o F U S a₀ H α : M.Domain}
@@ -64,12 +65,13 @@ theorem md_transition_extend_l {ω κ χ c b B z o F U S a₀ H α : M.Domain}
     obtain ⟨r,ir,ra⟩ := ai
     have iC := cfg.continuum.1.1.transitive α ac i si.predecessor_mem
     obtain ⟨p,ip⟩ := (sched.domain i).mp iC
-    obtain ⟨v,P,done,l,g,mn,cost,fin,add,effect⟩ := md_apply_task_l Z cfg ord fat thin ok ledger (sched.typed i p ip)
+    obtain ⟨v,P,done,l,g,mn,cost,fin,add,effect,full⟩ := md_apply_task_l Z cfg ord fat thin ok ledger
+      (hist.nonempty i a Q ⟨r,ir,ra⟩) (sched.typed i p ip)
     obtain ⟨s,sv⟩ := md_pack_stage_l Jp v P
     have move : Md_jump_d Jp ω κ z o p r s :=
       ⟨a.A,a.E,a.O,a.label,a.T,a.split,a.active,a.pool,a.core,Q,v.A,v.E,v.O,v.label,v.T,v.split,v.active,v.pool,v.core,P,
         ra,sv,cost,fin,add,effect⟩
-    refine ⟨s,md_ready_code_l Jp sv done l,?_,α,hist.sequence,
+    refine ⟨s,md_ready_code_l Jp sv done l full,?_,α,hist.sequence,
       fun e => (e i si.predecessor_mem).elim,?_,fun lim => (md_succ_not_limit_l h.1 si lim).elim⟩
     · intro j t jt
       obtain ⟨u,R,ju,tu,uok⟩ := code jt
@@ -88,7 +90,15 @@ theorem md_transition_extend_l {ω κ χ c b B z o F U S a₀ H α : M.Domain}
       exact ⟨r,p,ir,ip,move⟩
   · obtain ⟨v,P,done,l,cont,grow⟩ := md_limit_stage_l Jp Z cfg.omega cfg.continuum cfg.height_lt ac lim hist
     obtain ⟨s,sv⟩ := md_pack_stage_l Jp v P
-    refine ⟨s,md_ready_code_l Jp sv done l,?_,α,hist.sequence,
+    have full : Md_core_nonempty_d Jp v.core := by
+      intro C L cl
+      have cd := (done.cores.domain C).mpr ⟨L,cl⟩
+      obtain ⟨_,_,_,_,_,_,du,_,_,_⟩ := cont
+      obtain ⟨i,D,id,ci⟩ := (du C).mp cd
+      obtain ⟨a,Q,ia,rfl⟩ := (md_active_view_l Jp).mp id
+      obtain ⟨P,cp⟩ := ((md_at_valid_l Jp hist ia).1.cores.domain C).mp ci
+      exact (hist.nonempty i a Q ia C P cp).imp fun r rp => (grow i a Q ia).1.cores C P L cp cl r rp
+    refine ⟨s,md_ready_code_l Jp sv done l full,?_,α,hist.sequence,
       fun e => (lim.2.1.elim e).elim,fun i si => (md_succ_not_limit_l h.1 si lim).elim,?_⟩
     · intro j t jt
       obtain ⟨u,R,ju,tu,_⟩ := code jt
@@ -101,13 +111,14 @@ theorem md_recursion_from_l {ω κ χ c b B z o F U Q : M.Domain} {a : Md_stage 
     (cfg : Md_stage_cfg_d Jp ω κ χ c b B z o F U)
     (ord : Md_ord_hit_d Jp ω F) (fat : Md_fat_hit_d Jp ω F)
     (thin : ∀ C, Md_blocks_d Jp ω C → Md_directional_d Jp ω κ C)
-    (initial : Md_completed_d Jp ω κ c B z F a) (ledger : Md_ledger_d Jp ω Q a) :
+    (initial : Md_completed_d Jp ω κ c B z F a) (ledger : Md_ledger_d Jp ω Q a)
+    (full : Md_core_nonempty_d Jp a.core) :
     ∃ S a₀ H, Md_task_schedule_d Jp ω c z o S ∧ Md_stage_decode_d Jp a₀ a Q ∧
       Md_stage_history_d Jp ω κ c B z F H c ∧ M.IsRecursiveSequence Jp (Md_transition_d Jp ω κ c B z o F S a₀) H c := by
   let h := ZFC.models_zf_l Z
   obtain ⟨S,sched⟩ := md_task_schedule_l Jp h cfg.omega cfg.continuum cfg.alphabet cfg.distinct cfg.reals cfg.cardinal
   obtain ⟨a₀,record⟩ := md_pack_stage_l Jp a Q
-  have ready := md_ready_code_l Jp record initial ledger
+  have ready := md_ready_code_l Jp record initial ledger full
   let φ : BinarySchema 9 := {
     code := closedₛ md_transition_m kpair_convention_l (.bound 10) (.bound 9) (.bound 8) (.bound 7) (.bound 6)
       (.bound 5) (.bound 4) (.bound 3) (.bound 2) (.bound 1) .newest }
