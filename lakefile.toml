@@ -1,0 +1,14 @@
+name = "PseudocompactMAD"
+version = "0.1.0"
+defaultTargets = ["PseudocompactMAD"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+
+[[require]]
+name = "YesMetaZFC"
+path = "../YesMetaZFC"
+
+[[lean_lib]]
+name = "PseudocompactMAD"
