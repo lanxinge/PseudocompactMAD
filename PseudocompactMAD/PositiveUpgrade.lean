@@ -17,7 +17,7 @@ private set_predicate Md_side_cover_d / md_side_cover_m[𝒞] (ω D E Y u H) in 
 
 /-- 把各分裂集的坏侧覆盖中的有限成员汇合为 H，再在 Y 中取正交于 H 的好集。 -/
 private theorem md_upgrade_l (Z : M.Models ZFC) {ω b s F E Y D : M.Domain}
-    (hω : M.IsOmega ω) (sc : M.IsUncountableCardinal I ω s) (bc : M.IsCardinal I b)
+    (hω : M.IsOmega ω) (sc : M.IsInfiniteCardinal I ω s) (bc : M.IsCardinal I b)
     (sb : M.mem s b) (size : M.CardinalLessOrEqual I F s)
     (ideal : Md_ideal_d D) (bd : ∀ n, M.mem n ω → M.mem n D)
     (extract : ∀ H, M.MemberSubset H E → M.CardinalLess I H b →
@@ -47,9 +47,9 @@ private theorem md_upgrade_l (Z : M.Models ZFC) {ω b s F E Y D : M.Domain}
     ((p A).mp ap).imp fun u ua => ⟨g.input_mem_of_pairMember ua,(sat u A).mp (existsCover u A ua)⟩
   have he : M.MemberSubset H E := fun x xh =>
     ((hu x).mp xh).elim fun A a => (witness a.1).elim fun u k => k.2.1 x a.2
-  have hs := ZFC.infinite_union_l I Z hω (md_infinite_card_l I h sc) (md_le_trans_l I h ps size) hu
+  have hs := ZFC.infinite_union_l I Z hω sc (md_le_trans_l I h ps size) hu
     (fun A ap => (witness ap).elim fun u k => md_le_trans_l I h (ZF.finite_countable_l I h hω k.2.2.1)
-      (ZF.exists_inclusionInjection h I (sc.1.1.transitive ω sc.2)))
+      sc.2)
   obtain ⟨Q,qy,qd,orth⟩ := extract H he (md_small_by_l I h bc sb hs)
   obtain ⟨u,L,R,uf,q,ld,rd⟩ := split Q qy qd
   obtain ⟨A,_,ua⟩ := g.2.2 u uf
@@ -68,14 +68,14 @@ private theorem md_upgrade_l (Z : M.Models ZFC) {ω b s F E Y D : M.Domain}
   · exact rd (cover (fun x xr => ((q.2 x).mp xr).1) (fun x xr => (s.2 x).mpr
       ⟨qy x ((q.2 x).mp xr).1,((q.2 x).mp xr).2⟩) r)
 
-/-- 引理 3.2(1) 在原普通分裂族上的实例，两种理想共用同一个有限覆盖汇合。 -/
+/-- 引理 3.2(1)。普通与胖正分裂共用同一个有限覆盖汇合。 -/
 theorem md_uf_positive_l (Z : M.Models ZFC) {ω b s F : M.Domain}
-    (hω : M.IsOmega ω) (sc : M.IsUncountableCardinal I ω s) (bn : Md_bnumber_d I ω b)
+    (hω : M.IsOmega ω) (sc : M.IsInfiniteCardinal I ω s) (bn : Md_bnumber_d I ω b)
     (sb : M.mem s b) (size : M.CardinalLessOrEqual I F s)
-    (sf : Md_sfamily_d ω F) (uf : Md_uf_d I ω F) : Md_positive_split_d I ω F := by
+    (fw : ∀ u, M.mem u F → M.MemberSubset u ω) (uf : Md_uf_d I ω F) : Md_positive_split_d I ω F := by
   let h := ZFC.models_zf_l Z
   let K := ZF.modelsKP h
-  refine ⟨fun u uf => (sf.1 u uf).1,?_,?_⟩
+  refine ⟨fw,?_,?_⟩
   · intro E ad Y yw pos
     obtain ⟨D,d,read⟩ := md_bound_ideal_l h hω
     obtain ⟨u,L,R,fu,s,l,r⟩ := md_upgrade_l I Z hω sc bn.1 sb size d
@@ -90,7 +90,7 @@ theorem md_uf_positive_l (Z : M.Models ZFC) {ω b s F : M.Domain}
       intro Q qy qd
       have qw : M.MemberSubset Q ω := fun x xq => yw x (qy x xq)
       have qc := (md_cof_iff_l K hω qw).mpr (fun b => qd ((read Q).mpr b))
-      obtain ⟨u,fu,s⟩ := sf.2 Q qc
+      obtain ⟨u,fu,s⟩ := md_uf_splits_l I Z hω uf qc
       obtain ⟨L,R,lr⟩ := md_slice_exists_l K Q u
       have lc : Md_cof_d ω L := ⟨fun x xl => qw x ((lr.1 x).mp xl).1,fun b bw =>
         (s.1 b bw).imp fun x hx => ⟨(lr.1 x).mpr ⟨hx.1,hx.2.2⟩,hx.2.1⟩⟩

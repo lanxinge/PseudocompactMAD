@@ -1,4 +1,5 @@
 import PseudocompactMAD.WholeSplitting
+import PseudocompactMAD.OrderedBlocks
 
 /-! # 通过有限打包同时分裂可数列 -/
 
@@ -24,12 +25,6 @@ private set_predicate Md_pack_ind_d / md_pack_ind_m[𝒞] (ω a s F b H) in M us
 
 private set_predicate Md_pack_row_d / md_pack_row_m[𝒞] (ω a F m P) in M using I :=
   ⟪(∃ x, x ∈ P) ∧ ∃ s, Formula.satisfies_isSuccessor_iff(s,m) ∧ Md_pack_part_d(ω,a,s,F,m,s,P)⟫
-
-private set_predicate Md_pack_lt_d / md_pack_lt_m (P Q) in M :=
-  ⟪∀ x ∈ P, ∀ y ∈ Q, x ∈ y⟫
-
-private set_predicate Md_pack_next_d / md_pack_next_m[𝒞] (ω a F i P Q) in M using I :=
-  ⟪Md_pack_lt_d(P,Q) ∧ ∃ j, Formula.satisfies_isSuccessor_iff(j,i) ∧ Md_pack_row_d(ω,a,F,j,Q)⟫
 
 /-- 每一行纳入从零到行号的所有需求，每次选取均避开此前打包的点。 -/
 private theorem md_pack_rows_l (Z : M.Models ZFC) {ω a F : M.Domain} (hω : M.IsOmega ω)
@@ -75,60 +70,15 @@ private theorem md_pack_rows_l (Z : M.Models ZFC) {ω a F : M.Domain} (hω : M.I
     obtain ⟨A,ap,_,⟨x,xa,_⟩,_⟩ := part m ms.predecessor_mem Y mY
     refine ⟨P,⟨⟨x,ap x xa⟩,s,ms,pw,pf,fun y yp => (max y (pw y yp) (cut y yp)).1,part⟩,
       fun y yp => (max y (pw y yp) (cut y yp)).2⟩
-  obtain ⟨S,pow⟩ := ZF.exists_powerSet h ω
-  let χ : UnarySchema 1 := {
-    code := closedₛ .conj (finite_m 𝒞 (.bound 1) .newest) (.existsE (.mem .newest (.bound 1))) }
-  let ξ : Env M 1 := ⟨fun _ => ω,fun _ => ω⟩
-  obtain ⟨B,bB⟩ := ZF.separation_exists_d h χ ξ S
-  have set P : M.mem P B ↔ M.MemberSubset P ω ∧ Finite_d I ω P ∧ ∃ x, M.mem x P := by
-    refine (bB P).trans (and_congr (pow P) ?_)
-    simp only [χ,schema_read,Formula.satisfies_conj_iff,Formula.satisfies_exists_iff,
-      Formula.satisfies_mem_iff,finite_sat_l I h.1]
-    rfl
-  have valid {i P : M.Domain} (r : Md_pack_row_d I ω a F i P) :
-      M.MemberSubset P ω ∧ Finite_d I ω P ∧ ∃ x, M.mem x P := by
-    obtain ⟨ne,s,ms,pw,pf,_,_⟩ := r
-    exact ⟨pw,pf,ne⟩
-  obtain ⟨P,pe,_⟩ := row e ew e ew
+  let φ : BinarySchema 3 := {code := closedₛ md_pack_row_m 𝒞 (.bound 4) (.bound 3) (.bound 2) (.bound 1) .newest}
   let η := ((⟨fun _ => ω,fun _ => ω⟩ : Env M 1).push a).push F
-  let φ : UnarySchema 5 := {
-    code := closedₛ md_pack_next_m 𝒞 (.bound 5) (.bound 4) (.bound 3) (.bound 2) (.bound 1) .newest }
-  have sat i P Q : φ.denote ((η.push i).push P) Q ↔ Md_pack_next_d I ω a F i P Q :=
-    readₛ md_pack_next_sat_l I h.1 ..
-  obtain ⟨D,d,base,step⟩ := ZFC.indexed_choice_l I Z φ η hω
-    ((set P).mpr (valid pe)) (by
-      intro i P iw pB
-      obtain ⟨pw,pf,_⟩ := (set P).mp pB
-      obtain ⟨j,ij,jw⟩ := hω.1.2 i iw
-      obtain ⟨b,bw,cut⟩ := (md_bdd_finite_l I h hω pw).mpr pf
-      obtain ⟨Q,qr,tail⟩ := row j jw b bw
-      exact ⟨Q,(set Q).mpr (valid qr),(sat i P Q).mpr
-        ⟨fun x xp y yq => (o.mem ((valid qr).1 y yq)).transitive b (tail y yq) x (cut x xp),j,ij,qr⟩⟩)
-  let ψ : BinarySchema 0 := {code := closedₛ md_pack_lt_m (.bound 1) .newest}
-  let ρ : Env M 0 := ⟨Fin.elim0,fun _ => e⟩
-  have lt P Q : ψ.denote ρ P Q ↔ Md_pack_lt_d P Q := readₛ md_pack_lt_sat_l ..
-  have order := ZF.rel_chain_l I h ψ ρ hω d
-    (fun P Q R _ qB rB pq qr => (lt P R).mpr fun x xp y yr => by
-      obtain ⟨z,zq⟩ := ((set Q).mp qB).2.2
-      exact (o.mem (((set R).mp rB).1 y yr)).transitive z ((lt Q R).mp qr z zq y yr) x ((lt P Q).mp pq x xp z zq))
-    (fun i j P Q ij ip jq => (lt P Q).mpr ((sat i P Q).mp (step i j P Q ij ip jq)).1)
-  refine ⟨D,⟨d.1,d.2.1,fun _ P ip => (set P).mp (d.output_mem_of_pairMember ip),?_⟩,?_⟩
-  · intro i j P Q ne ip jq x xp xq
-    rcases o.wellOrder.linear.compare i (d.input_mem_of_pairMember ip) j (d.input_mem_of_pairMember jq) with e' | ij | ji
-    · exact ne (h.1.eq_of_same_members i j e')
-    · exact KP.mem_irrefl_d K x ((lt P Q).mp (order i j P Q ij ip jq) x xp x xq)
-    · exact KP.mem_irrefl_d K x ((lt Q P).mp (order j i Q P ji jq ip) x xq x xp)
-  · intro m Q mq
-    classical
-    by_cases ne : ∃ x, M.mem x m
-    · obtain ⟨i,iw,im⟩ := Structure.IsOmega.exists_predecessor_of_mem_of_nonempty h hω
-        (d.input_mem_of_pairMember mq) ne
-      obtain ⟨P,_,ip⟩ := d.2.2 i iw
-      obtain ⟨_,j,ij,r⟩ := (sat i P Q).mp (step i m P Q im ip mq)
-      exact (Structure.SuccessorOf.eq h.1 ij im) ▸ r
-    · have me := h.1.eq_of_same_members m e (fun x => ⟨fun xm => (ne ⟨x,xm⟩).elim, (empty x).elim⟩)
-      exact (d.1.2 m P Q (me.symm ▸ base e empty) mq) ▸ (me.symm ▸ pe)
-
+  have sat i P : φ.denote η i P ↔ Md_pack_row_d I ω a F i P := readₛ md_pack_row_sat_l I h.1 ..
+  obtain ⟨D,d,read⟩ := md_ordered_select_l I Z hω φ η (by
+    intro i b iw bw
+    obtain ⟨P,p,tail⟩ := row i iw b bw
+    obtain ⟨ne,s,si,pw,pf,above,all⟩ := p
+    exact ⟨P,(sat i P).mpr ⟨ne,s,si,pw,pf,above,all⟩,pw,pf,ne,tail⟩)
+  exact ⟨D,d.blocks,fun i P ip => (sat i P).mp (read i P ip)⟩
 
 private theorem md_pack_sides_l (Z : M.Models ZFC) {ω a F W : M.Domain} (hω : M.IsOmega ω)
     (w : Md_whole_split_d I ω W) (func : M.IsSetFunction I F) (dom : M.IsDomainOf I ω F)

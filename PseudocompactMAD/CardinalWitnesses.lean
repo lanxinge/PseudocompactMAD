@@ -1,5 +1,7 @@
 import PseudocompactMAD.LeastCardinal
 import PseudocompactMAD.IncreasingFamily
+import YesMetaZFC.SetTheory.Card.CountablePair
+import YesMetaZFC.SetTheory.Card.PowerBound
 import YesMetaZFC.SetTheory.Descriptive.Game.GameShift
 
 /-! # 分裂数与界数的实际见证 -/
@@ -88,5 +90,26 @@ theorem md_bnumber_exists_l (Z : M.Models ZFC) {ω : M.Domain}
     ⟨P,(sat P).mpr ⟨fun f fp => (p f).mp fp,unbd⟩⟩
   exact ⟨b,bc,⟨A,((sat A).mp a).1,((sat A).mp a).2,ab.symm h I⟩,
     fun F f u => min F ((sat F).mpr ⟨f,u⟩)⟩
+
+/-- 无界族的每张图都是可数积的子集，因此 b 不超过连续统。 -/
+theorem md_b_le_cont_l (h : M.Models ZF) {ω b c P : M.Domain}
+    (hω : M.IsOmega ω) (bn : Md_bnumber_d I ω b)
+    (power : M.IsPowerSetOf P ω) (card : M.IsCardinalOf I c P) : M.CardinalLessOrEqual I b c := by
+  obtain ⟨A,af,_,ba⟩ := bn.2.1
+  obtain ⟨S,s⟩ := ZF.exists_cartesianProduct h I ω ω
+  obtain ⟨U,u⟩ := ZF.exists_powerSet h S
+  have ww : M.CardinalLessOrEqual I ω ω := ZF.exists_inclusionInjection h I (fun _ => id)
+  obtain ⟨f,fi⟩ := ZF.countable_product_l I h hω ww ww s
+  have au : M.MemberSubset A U := by
+    intro g ga
+    have gg := af g ga
+    apply (u g).mpr
+    intro p pg
+    obtain ⟨i,j,c⟩ := gg.1.1 p pg
+    have ij : M.PairMember I i j g := ⟨p,c,pg⟩
+    exact (s p).mpr ⟨i,gg.input_mem_of_pairMember ij,j,gg.output_mem_of_pairMember ij,c⟩
+  exact md_le_trans_l I h (ba.imp fun _ j => j.1) (md_le_trans_l I h
+    (ZF.exists_inclusionInjection h I au) (md_le_trans_l I h (ZF.power_injection_l I h u power fi)
+      ((card.2.symm h I).imp fun _ j => j.1)))
 
 end PseudocompactMAD

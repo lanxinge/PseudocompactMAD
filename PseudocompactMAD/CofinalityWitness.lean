@@ -95,4 +95,25 @@ theorem md_cofinality_exists_l (Z : M.Models ZFC) {ω α : M.Domain}
     · exact .inr ci
     · exact (least i ic (upto ⟨F,Ff⟩)).elim
 
+/-- 无限基数排除严格的 ω 共尾列后，其实际共尾度大于 ω。 -/
+theorem md_uncountable_cf_l (Z : M.Models ZFC) {ω κ : M.Domain}
+    (hω : M.IsOmega ω) (c : M.IsCardinal I κ) (wκ : M.MemberSubset ω κ)
+    (no : ¬ M.HasCofinalOrdinalSequence I ω κ) :
+    ∃ χ, M.IsCofinality I χ κ ∧ M.mem ω χ ∧ M.IsUncountableCardinal I ω κ := by
+  let h := ZFC.models_zf_l Z
+  let K := ZF.modelsKP h
+  let o := hω.isOrdinal K
+  have lim := ZF.infiniteCardinal_isLimitOrdinal h I hω (ZF.omega_cardinal_l I h hω)
+    ⟨c,ZF.exists_inclusionInjection h I wκ⟩
+  obtain ⟨χ,cf⟩ := md_cofinality_exists_l I Z hω lim
+  have wc : M.mem ω χ := by
+    obtain ⟨G,g⟩ := cf.hasCofinalSequence
+    have L := g.length_isLimitOrdinal h
+    rcases o.trichotomy h.1 L.1 (KP.difference_exists_d K) (KP.intersection_exists_d K ω χ) with eq | wc | cw
+    · exact (no ((h.1.eq_of_same_members ω χ eq).symm ▸ cf.hasCofinalSequence)).elim
+    · exact wc
+    · exact (KP.mem_irrefl_d K χ (hω.subset_limitOrdinal K L χ cw)).elim
+  exact ⟨χ,cf,wc,c,(cf.minimal (lim.hasCofinalOrdinalSequence_self h I)).elim
+    (fun e => e ▸ wc) (fun ck => c.1.transitive χ ck ω wc)⟩
+
 end PseudocompactMAD

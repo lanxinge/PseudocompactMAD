@@ -19,7 +19,7 @@ theorem md_range_bij_l {f D B A : M.Domain} (b : M.IsSetInjectionFromTo I f D B)
 private set_predicate Md_aux_diag_d / md_aux_diag_m[𝒞] (i p) in M using I :=
   ⟪OrderedPairConvention.Interpretation.satisfies_code_iff(p, i, i)⟫
 
-private theorem md_triangle_count_l (h : M.Models ZF) {ω Δ : M.Domain} (hω : M.IsOmega ω)
+theorem md_triangle_count_l (h : M.Models ZF) {ω Δ : M.Domain} (hω : M.IsOmega ω)
     (d : ∀ p, M.mem p Δ ↔ Md_tri_entry_d I ω p) : M.Equinumerous I Δ ω := by
   obtain ⟨P,p⟩ := ZF.exists_cartesianProduct h I ω ω
   have sub : M.MemberSubset Δ P := by
@@ -47,12 +47,15 @@ private set_predicate Md_aux_cell_d / md_aux_cell_m[𝒞] (f n V) in M using I :
     (∀ p, p ∈ W ↔ ∃ i ∈ s, OrderedPairConvention.Interpretation.satisfies_code_iff(p,n,i)) ∧
     Formula.satisfies_isRestriction_iff(g,f,W) ∧ Formula.satisfies_isRange_iff(V,g)⟫
 
-/-- 沿三角域到 ω 的实际双射运送各行。第 n 块恰有 n+1 个点。 -/
-theorem md_aux_blocks_l (Z : M.Models ZFC) {ω : M.Domain} (hω : M.IsOmega ω) :
-    ∃ C, Md_blocks_d I ω C ∧ Md_fat_d I ω C ω := by
+/-- 沿三角域到指定自然数子集的实际双射运送各行。第 n 块恰有 n+1 个点。 -/
+theorem md_aux_blocks_on_l (Z : M.Models ZFC) {ω Y : M.Domain} (hω : M.IsOmega ω)
+    (yw : M.MemberSubset Y ω) (eq : M.Equinumerous I ω Y) :
+    ∃ C, Md_blocks_d I ω C ∧ Md_fat_d I ω C Y := by
   let h := ZFC.models_zf_l Z
   obtain ⟨Δ,d⟩ := md_triangle_l I h hω
-  obtain ⟨f,b⟩ := md_triangle_count_l I h hω d
+  obtain ⟨a,ab⟩ := md_triangle_count_l I h hω d
+  obtain ⟨g,gb⟩ := eq
+  obtain ⟨f,b⟩ := ZF.exists_compositionBijection h I ab gb
   have row {n s W} (nw : M.mem n ω) (ns : M.SuccessorOf s n)
       (w : ∀ p, M.mem p W ↔ ∃ i, M.mem i s ∧ I.Codes p n i) : M.MemberSubset W Δ :=
     fun p pw => ((w p).mp pw).elim fun i hi => (d p).mpr ⟨n,nw,s,ns,i,hi.1,hi.2⟩
@@ -69,15 +72,16 @@ theorem md_aux_blocks_l (Z : M.Models ZFC) {ω : M.Domain} (hω : M.IsOmega ω) 
       (r.isDomainOf b.1.1.2.1 (row nw ns w))
     exact ⟨V,(sat n V).mpr ⟨s,W,g,ns,w,r,v⟩⟩)
   have data {n V} (nv : M.PairMember I n V C) := (sat n V).mp (pick n V nv)
-  have sub {n V} (nv : M.PairMember I n V C) : M.MemberSubset V ω := by
+  have inY {n V} (nv : M.PairMember I n V C) : M.MemberSubset V Y := by
     obtain ⟨s,W,g,ns,w,r,v⟩ := data nv
     exact fun x xv => ((v x).mp xv).elim fun p px => b.1.1.output_mem_of_pairMember ((r.2 p x).mp px).2
+  have sub {n V} (nv : M.PairMember I n V C) : M.MemberSubset V ω := fun x xv => yw x (inY nv x xv)
   have size {n V} (nv : M.PairMember I n V C) :
       ∃ s, M.SuccessorOf s n ∧ M.mem s ω ∧ M.Equinumerous I s V := by
     obtain ⟨s,W,g,ns,w,r,v⟩ := data nv
     obtain ⟨t,nt,tw⟩ := hω.1.2 n (cf.input_mem_of_pairMember nv)
     have gf := r.isSetFunctionFromTo b.1.1 (row (cf.input_mem_of_pairMember nv) ns w)
-    have gi : M.IsSetInjectionFromTo I g W ω := ⟨gf,fun p q x px qx =>
+    have gi : M.IsSetInjectionFromTo I g W Y := ⟨gf,fun p q x px qx =>
       b.1.2 p q x ((r.2 p x).mp px).2 ((r.2 q x).mp qx).2⟩
     exact ⟨s,ns,nt.eq h.1 ns ▸ tw,(ZF.equinumerous_cartesianRow h I w).trans h I ⟨g,md_range_bij_l I gi v⟩⟩
   refine ⟨C,⟨cf.1,cf.2.1,?_,?_⟩,?_,?_⟩
@@ -106,7 +110,12 @@ theorem md_aux_blocks_l (Z : M.Models ZFC) {ω : M.Domain} (hω : M.IsOmega ω) 
   · intro k kw
     obtain ⟨V,_,kv⟩ := cf.2.2 k kw
     obtain ⟨s,ns,_,b⟩ := size kv
-    exact ⟨k,kw,md_width_in_l I h kv (sub kv) (fun _ => id) (md_le_trans_l I h
+    exact ⟨k,kw,md_width_in_l I h kv (inY kv) (fun _ => id) (md_le_trans_l I h
       (ZF.exists_inclusionInjection h I (fun i hi => (ns i).mpr (.inl hi))) (b.imp fun _ f => f.1))⟩
+
+/-- 自然数底集上的辅助分块，供初始阶段直接调用。 -/
+theorem md_aux_blocks_l (Z : M.Models ZFC) {ω : M.Domain} (hω : M.IsOmega ω) :
+    ∃ C, Md_blocks_d I ω C ∧ Md_fat_d I ω C ω :=
+  md_aux_blocks_on_l I Z hω (fun _ => id) (Structure.Equinumerous.refl (ZFC.models_zf_l Z) I ω)
 
 end PseudocompactMAD

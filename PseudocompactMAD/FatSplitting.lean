@@ -1,5 +1,6 @@
 import PseudocompactMAD.SplittingNumber
-import PseudocompactMAD.Directional
+import PseudocompactMAD.InitialBlocks
+import PseudocompactMAD.FiniteRowOrder
 
 /-! # 普通分裂族在 δ 以下分裂单个胖集 -/
 
@@ -18,6 +19,20 @@ theorem md_fat_cof_l (h : M.Models ZF) {ω C Y : M.Domain}
     (hω : M.IsOmega ω) (bc : Md_blocks_d I ω C) (f : Md_fat_d I ω C Y) : Md_cof_d ω Y :=
   (md_cof_iff_l (ZF.modelsKP h) hω (md_support_nat_l I bc f.1)).mpr fun b =>
     ((md_fat_iff_l I f.1).mp f) (md_thin_bdd_l I h hω b)
+
+/-- 在给定的无限集上运送三角分块，单胖集分裂同时给出普通分裂。 -/
+theorem md_uf_splits_l (Z : M.Models ZFC) {ω F Y : M.Domain}
+    (hω : M.IsOmega ω) (uf : Md_uf_d I ω F) (y : Md_cof_d ω Y) :
+    ∃ u, M.mem u F ∧ Md_splits_d ω Y u := by
+  let h := ZFC.models_zf_l Z
+  obtain ⟨f,fb,_⟩ := md_cof_bij_l I h hω y
+  obtain ⟨C,bc,yf⟩ := md_aux_blocks_on_l I Z hω y.1 ⟨f,fb⟩
+  obtain ⟨u,L,R,fu,s,lf,rf⟩ := uf C bc Y yf
+  have lc := md_fat_cof_l I h hω bc lf
+  have rc := md_fat_cof_l I h hω bc rf
+  exact ⟨u,fu,⟨fun b bw => (lc.2 b bw).imp fun x a =>
+    ⟨((s.1 x).mp a.1).1,a.2,((s.1 x).mp a.1).2⟩,fun b bw => (rc.2 b bw).imp fun x a =>
+    ⟨((s.2 x).mp a.1).1,a.2,((s.2 x).mp a.1).2⟩⟩⟩
 
 private set_predicate Md_uf_bad_d / md_uf_bad_m[𝒞] (ω C Y u W) in M using I :=
   ⟪∃ L R, Md_slice_d(Y,u,L,R) ∧

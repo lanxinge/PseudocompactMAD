@@ -140,18 +140,6 @@ theorem md_s_cofinality_l (Z : M.Models ZFC) {ω s : M.Domain}
     · exact sc.transitive ω ws
     · obtain ⟨F,sf,eq⟩ := sn.2.1
       exact (md_sfamily_nonfinite_l I Z hω sf ⟨s,sw,(eq.symm h I).imp fun _ f => f.1⟩).elim
-  have lim := ZF.infiniteCardinal_isLimitOrdinal h I hω (ZF.omega_cardinal_l I h hω)
-    ⟨sn.1,ZF.exists_inclusionInjection h I ws⟩
-  obtain ⟨χ,cf⟩ := md_cofinality_exists_l I Z hω lim
-  have wc : M.mem ω χ := by
-    obtain ⟨G,g⟩ := cf.hasCofinalSequence
-    have limχ := g.length_isLimitOrdinal h
-    have sub := hω.subset_limitOrdinal K limχ
-    rcases o.trichotomy h.1 limχ.1 (KP.difference_exists_d K) (KP.intersection_exists_d K ω χ) with eq | wc | cw
-    · exact (md_s_no_omega_l I Z hω sn ((h.1.eq_of_same_members ω χ eq).symm ▸ cf.hasCofinalSequence)).elim
-    · exact wc
-    · exact (KP.mem_irrefl_d K χ (sub χ cw)).elim
-  exact ⟨χ,cf,wc,sn.1,(cf.minimal (lim.hasCofinalOrdinalSequence_self h I)).elim
-    (fun e => e ▸ wc) (fun cs => sc.transitive χ cs ω wc)⟩
+  exact md_uncountable_cf_l I Z hω sn.1 ws (md_s_no_omega_l I Z hω sn)
 
 end PseudocompactMAD

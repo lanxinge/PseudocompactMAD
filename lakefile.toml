@@ -8,7 +8,8 @@ relaxedAutoImplicit = false
 
 [[require]]
 name = "YesMetaZFC"
-path = "../YesMetaZFC"
+git = "https://github.com/lanxinge/YesMetaZFC.git"
+rev = "5b34cda7f9c69722dd184d61a6551b8c927fc480"
 
 [[lean_lib]]
 name = "PseudocompactMAD"
