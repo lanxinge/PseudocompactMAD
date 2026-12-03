@@ -9,21 +9,21 @@ open YesMetaZFC YesMetaZFC.SetTheory Definitional.Project
 universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
-set_predicate Md_compat_at_d / md_compat_at_m[𝒞] (ω C E S z Y B i p) in M using I :=
-  ⟪Formula.satisfies_isFunctionFromTo_iff(p, i, B) ∧ Md_compatible_d(ω, C, E, S, z, Y, p)⟫
+set_predicate Md_compat_at_d / md_compat_at_m[𝒞] (J S z Y B i p) in M using I :=
+  ⟪Formula.satisfies_isFunctionFromTo_iff(p, i, B) ∧ Md_compatible_d(J, S, z, Y, p)⟫
 
-private set_predicate Md_has_compat_d / md_has_compat_m[𝒞] (ω C E S z Y B i) in M using I :=
-  ⟪∃ p, Md_compat_at_d(ω, C, E, S, z, Y, B, i, p)⟫
+private set_predicate Md_has_compat_d / md_has_compat_m[𝒞] (J S z Y B i) in M using I :=
+  ⟪∃ p, Md_compat_at_d(J, S, z, Y, B, i, p)⟫
 
-theorem md_compat_prefix_l (h : M.Models ZF) {ω C E S z o Y B i j p q : M.Domain}
-    (hω : M.IsOmega ω) (c : Md_blocks_d I ω C) (s : M.IsSetFunction I S)
+theorem md_compat_prefix_l (h : M.Models ZF) {J X S z o Y B i j p q : M.Domain}
+    (ideal : Md_ideal_d (M := M) J) (s : M.IsSetFunction I S)
     (bits : ∀ x, M.mem x B ↔ x = z ∨ x = o) (oi : M.IsOrdinal i)
-    (ij : M.MemberSubset i j) (pos : Md_fat_pos_d I ω C E Y)
-    (a : Md_compat_at_d I ω C E S z Y B i p) (b : Md_compat_at_d I ω C E S z Y B j q) :
+    (ij : M.MemberSubset i j) (pos : Md_pos_on_d J X Y)
+    (a : Md_compat_at_d I J S z Y B i p) (b : Md_compat_at_d I J S z Y B j q) :
     M.IsRestrictionOf I p q i := by
   obtain ⟨r,rq⟩ := ZF.exists_restriction h I q i
   have rf := rq.isSetFunctionFromTo b.1 ij
-  have eq := md_compat_unique_l I h hω c s bits oi a.1 rf pos a.2 (md_compat_restrict_l I oi rq b.2)
+  have eq := md_compat_unique_l I h ideal s bits oi a.1 rf pos a.2 (md_compat_restrict_l I oi rq b.2)
   exact eq.symm ▸ rq
 
 /-- 实际相容函数族的并仍是函数，定义域是各前缀定义域的并。 -/
@@ -67,39 +67,39 @@ theorem md_union_prefix_l (K : M.Models KP) {A δ B : M.Domain}
     have jb' := (ww j b).mpr ⟨p,pa,jb⟩
     exact ⟨b,(both jb').2,jb'⟩
 
-/-- 固定分裂在更高处命中。若此前始终只有一侧胖正，唯一的相容前缀可以逐级延拓到该高度。 -/
-theorem md_true_split_hit_l (h : M.Models ZF) {ω κ C E B S z o i p Y : M.Domain}
-    (hω : M.IsOmega ω) (c : Md_blocks_d I ω C) (ok : M.IsOrdinal κ)
-    (spl : Md_fat_splitting_d I ω κ C E B S)
+/-- 固定分裂在更高处命中。若此前始终只有一侧为正，唯一的相容前缀可以逐级延拓到该高度。 -/
+theorem md_true_split_hit_l (h : M.Models ZF) {κ J X B S z o i p Y : M.Domain}
+    (ideal : Md_ideal_d (M := M) J) (ok : M.IsOrdinal κ)
+    (spl : Md_split_search_d I κ J X B S)
     (bits : ∀ x, M.mem x B ↔ x = z ∨ x = o) (ne : z ≠ o)
-    (ik : M.mem i κ) (pos : Md_fat_pos_d I ω C E Y) (a : Md_compat_at_d I ω C E S z Y B i p) :
-    ∃ j q, M.mem j κ ∧ Md_compat_at_d I ω C E S z Y B j q ∧
-      M.IsRestrictionOf I p q i ∧ Md_true_split_d I ω C E S Y q := by
+    (ik : M.mem i κ) (pos : Md_pos_on_d J X Y) (a : Md_compat_at_d I J S z Y B i p) :
+    ∃ j q, M.mem j κ ∧ Md_compat_at_d I J S z Y B j q ∧
+      M.IsRestrictionOf I p q i ∧ Md_ideal_split_d I J X S Y q := by
   apply Classical.byContradiction
   intro no
   let K := ZF.modelsKP h
-  have stopped {j q} (jk : M.mem j κ) (b : Md_compat_at_d I ω C E S z Y B j q) :
-      ¬ Md_true_split_d I ω C E S Y q := by
+  have stopped {j q} (jk : M.mem j κ) (b : Md_compat_at_d I J S z Y B j q) :
+      ¬ Md_ideal_split_d I J X S Y q := by
     intro hit
     rcases ok.wellOrder.linear.compare i ik j jk with eq | lt | gt
     · have e := h.1.eq_of_same_members i j eq
-      exact no ⟨j,q,jk,b,md_compat_prefix_l I h hω c spl.function bits (ok.mem ik)
+      exact no ⟨j,q,jk,b,md_compat_prefix_l I h ideal spl.function bits (ok.mem ik)
         (fun _ => (eq _).mp) pos a b,hit⟩
-    · exact no ⟨j,q,jk,b,md_compat_prefix_l I h hω c spl.function bits (ok.mem ik) ((ok.mem jk).transitive i lt) pos a b,hit⟩
+    · exact no ⟨j,q,jk,b,md_compat_prefix_l I h ideal spl.function bits (ok.mem ik) ((ok.mem jk).transitive i lt) pos a b,hit⟩
     · obtain ⟨v,_,iv⟩ := a.1.2.2 j gt
       obtain ⟨U,L,R,qu,s,rej⟩ := a.2 j v iv q
-        (md_compat_prefix_l I h hω c spl.function bits (ok.mem jk) ((ok.mem ik).transitive j gt) pos b a)
+        (md_compat_prefix_l I h ideal spl.function bits (ok.mem jk) ((ok.mem ik).transitive j gt) pos b a)
       exact md_split_reject_l I h.1 spl.function qu s
         (rej.elim (fun hr => .inr hr.2) (fun hl => .inl hl.2)) hit
   obtain ⟨β,bk,_,endAt⟩ := spl.cofinal Y pos i ik
-  let η := ((((((⟨fun _ => ω,fun _ => ω⟩ : Env M 1).push C).push E).push S).push z).push Y).push B
-  let φ : UnarySchema 7 := {
-    code := closedₛ md_has_compat_m 𝒞 (.bound 7) (.bound 6) (.bound 5) (.bound 4)
+  let η := (⟨fun _ => J,fun _ => J⟩ : Env M 1).push S |>.push z |>.push Y |>.push B
+  let φ : UnarySchema 5 := {
+    code := closedₛ md_has_compat_m 𝒞 (.bound 5) (.bound 4)
       (.bound 3) (.bound 2) (.bound 1) .newest }
-  have sat j : φ.denote η j ↔ Md_has_compat_d I ω C E S z Y B j :=
+  have sat j : φ.denote η j ↔ Md_has_compat_d I J S z Y B j :=
     readₛ md_has_compat_sat_l I h.1 ..
-  have all : Md_has_compat_d I ω C E S z Y B β := by
-    apply (ok.mem bk).inductionWithin (Md_has_compat_d I ω C E S z Y B)
+  have all : Md_has_compat_d I J S z Y B β := by
+    apply (ok.mem bk).inductionWithin (Md_has_compat_d I J S z Y B)
     · obtain ⟨D,d⟩ := ZF.separation_exists_d h φ.neg η β
       exact ⟨D,fun j => (d j).trans (and_congr_right fun _ => not_congr (sat j))⟩
     · intro j oj jb ih
@@ -113,40 +113,40 @@ theorem md_true_split_hit_l (h : M.Models ZF) {ω κ C E B S z o i p Y : M.Domai
         have ak := ok.transitive j jk a aj.predecessor_mem
         obtain ⟨U,pu⟩ := spl.total a ak p ip.1
         obtain ⟨L,R,l⟩ := md_slice_exists_l K Y U
-        have bad : Md_fat_cover_d I ω C E L ∨ Md_fat_cover_d I ω C E R := by
+        have bad : M.mem L J ∨ M.mem R J := by
           classical
-          by_cases lc : Md_fat_cover_d I ω C E L
+          by_cases lc : M.mem L J
           · exact .inl lc
           · exact .inr (Classical.byContradiction fun rc => stopped ak ip ⟨U,L,R,pu,l,
-              ⟨md_support_sub_l I pos.1 (fun x hx => ((l.1 x).mp hx).1),lc⟩,
-              ⟨md_support_sub_l I pos.1 (fun x hx => ((l.2 x).mp hx).1),rc⟩⟩)
+              ⟨fun x hx => pos.1 x ((l.1 x).mp hx).1,lc⟩,
+              ⟨fun x hx => pos.1 x ((l.2 x).mp hx).1,rc⟩⟩)
         obtain ⟨b,bb,reject⟩ : ∃ b, M.mem b B ∧
-            ((b = z ∧ Md_fat_cover_d I ω C E R) ∨ (b ≠ z ∧ Md_fat_cover_d I ω C E L)) := by
+            ((b = z ∧ M.mem R J) ∨ (b ≠ z ∧ M.mem L J)) := by
           rcases bad with l | r
           · exact ⟨o,(bits o).mpr (.inr rfl),.inr ⟨ne.symm,l⟩⟩
           · exact ⟨z,(bits z).mpr (.inl rfl),.inl ⟨rfl,r⟩⟩
         obtain ⟨q,qf,pq,bq⟩ := md_append_fn_l I K oa oj aj ip.1 bb
         exact ⟨q,qf,md_compat_append_l I K oa aj qf pq bq ip.2 ⟨U,L,R,pu,l,reject⟩⟩
-      · let ψ : BinarySchema 7 := {
-          code := closedₛ md_compat_at_m 𝒞 (.bound 8) (.bound 7) (.bound 6) (.bound 5) (.bound 4)
+      · let ψ : BinarySchema 5 := {
+          code := closedₛ md_compat_at_m 𝒞 (.bound 6) (.bound 5) (.bound 4)
             (.bound 3) (.bound 2) (.bound 1) .newest }
-        have read a p : ψ.denote η a p ↔ Md_compat_at_d I ω C E S z Y B a p :=
+        have read a p : ψ.denote η a p ↔ Md_compat_at_d I J S z Y B a p :=
           readₛ md_compat_at_sat_l I h.1 ..
         obtain ⟨A,ap⟩ := ZF.exists_functionalImageOn h ψ η j
           (fun a aj => (ih a aj).imp fun p hp => (read a p).mpr hp)
-          (fun a aj p q pa qa => md_compat_unique_l I h hω c spl.function bits (oj.mem aj)
+          (fun a aj p q pa qa => md_compat_unique_l I h ideal spl.function bits (oj.mem aj)
             ((read a p).mp pa).1 ((read a q).mp qa).1 pos ((read a p).mp pa).2 ((read a q).mp qa).2)
-        have rel p : M.mem p A ↔ ∃ a, M.mem a j ∧ Md_compat_at_d I ω C E S z Y B a p :=
+        have rel p : M.mem p A ↔ ∃ a, M.mem a j ∧ Md_compat_at_d I J S z Y B a p :=
           (ap p).trans (exists_congr fun a => and_congr_right fun _ => read a p)
         have chain : ∀ p q, M.mem p A → M.mem q A → M.MemberSubset p q ∨ M.MemberSubset q p := by
           intro p q hp hq
           obtain ⟨a,aj,ha⟩ := (rel p).mp hp
           obtain ⟨b,bj,hb⟩ := (rel q).mp hq
           have cmp {a b p q} (aj : M.mem a j) (ab : M.MemberSubset a b)
-              (ha : Md_compat_at_d I ω C E S z Y B a p) (hb : Md_compat_at_d I ω C E S z Y B b q) :
+              (ha : Md_compat_at_d I J S z Y B a p) (hb : Md_compat_at_d I J S z Y B b q) :
               M.MemberSubset p q :=
             (Descriptive.ds_restrict_iff_l I ha.1 hb.1.1).mp
-              (md_compat_prefix_l I h hω c spl.function bits (oj.mem aj) ab pos ha hb)
+              (md_compat_prefix_l I h ideal spl.function bits (oj.mem aj) ab pos ha hb)
           rcases oj.wellOrder.linear.compare a aj b bj with e | lt | gt
           · exact .inl (cmp aj (fun x => (e x).mp) ha hb)
           · exact .inl (cmp aj ((oj.mem bj).transitive a lt) ha hb)

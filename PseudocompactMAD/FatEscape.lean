@@ -78,6 +78,49 @@ theorem md_label_orth_l (h : M.Models ZF) {ω α δ B z o S P Q p q : M.Domain}
   · exact (e.mpr az).trans az.symm
   · exact bo.trans ao.symm
 
+/-- 同一条逃逸路径上的旧前缀主人已经收入 H，其余旧标签与新标签不相容。 -/
+theorem md_escape_orth_l (h : M.Models ZF) {ω κ E B S z o T ℓ H r δ ν : M.Domain}
+    (hω : M.IsOmega ω) (ko : M.IsOrdinal κ) (dk : M.mem δ κ)
+    (nv : M.IsSetFunctionFromTo I ν δ B) (nt : ¬ M.mem ν T) (down : Md_down_d I T)
+    (s : M.IsSetFunction I S) (bits : ∀ a, M.mem a B ↔ a = z ∨ a = o)
+    (old : M.IsSetInjectionFromTo I ℓ E T)
+    (carried : ∀ e p, M.PairMember I e p ℓ → ∃ α, M.mem α κ ∧
+      M.IsSetFunctionFromTo I p α B ∧ Md_old_label_d I ω z e p S)
+    (owners : ∀ e l α, M.PairMember I e l ℓ → M.mem α δ → M.IsRestrictionOf I l ν α → M.mem e H)
+    (rH : Md_orth_family_d ω H r) (label : Md_old_label_d I ω z r ν S) :
+    Md_orth_family_d ω E r := by
+  let K := ZF.modelsKP h
+  intro e ee
+  obtain ⟨l,lt,el⟩ := old.1.2.2 e ee
+  obtain ⟨α,ak,lf,lc⟩ := carried e l el
+
+  -- 旧标签是 ν 的前缀时，其主人已被收入 H。
+  have short (aδ : M.MemberSubset α δ) : Md_orth_d ω r e := by
+    classical
+    by_cases sub : M.MemberSubset l ν
+    · have a : M.mem α δ := by
+        rcases ko.wellOrder.linear.compare α ak δ dk with eq | a | a
+        · have eq := h.1.eq_of_same_members α δ eq
+          subst α
+          exact (nt ((md_common_graph_l I h.1 lf nv nv.1 sub (fun _ => id)) ▸ lt)).elim
+        · exact a
+        · exact (KP.mem_irrefl_d K δ (aδ δ a)).elim
+      exact rH e (owners e l α el a ((Descriptive.ds_restrict_iff_l I lf nv.1).mpr sub))
+    · exact md_orth_symm_l (md_label_orth_l I h hω (ko.mem ak) aδ bits s lf nv sub lc label)
+  rcases ko.wellOrder.linear.compare α ak δ dk with eq | a | a
+  · exact short (fun x => (eq x).mp)
+  · exact short ((ko.mem dk).transitive α a)
+  · exact md_label_orth_l I h hω (ko.mem dk) ((ko.mem ak).transitive δ a) bits s
+      nv lf (fun sub => nt (down l lt δ α lf.2.1 a ν
+        ((Descriptive.ds_restrict_iff_l I nv lf.1).mpr sub))) label lc
+
+theorem md_cover_lt_b_l (h : M.Models ZF) {ω κ b μ H : M.Domain}
+    (κc : M.IsCardinal I κ) (mk : M.mem μ κ) (hm : M.CardinalLessOrEqual I H μ)
+    (bnum : Md_bnumber_d I ω b) (kb : M.CardinalLessOrEqual I κ b) : Md_lt_b_d I ω H :=
+  md_lt_b_of_card_l I h bnum ⟨md_le_trans_l I h (md_small_by_l I h κc mk hm).1 kb,
+    fun eq => (ZF.cardinal_not_le_member_l I h κc mk) (md_le_trans_l I h kb
+      (md_le_trans_l I h ((eq.symm h I).imp fun _ f => f.1) hm))⟩
+
 /-- 模型内的胖逃逸。输出的逐坐标携带条件可直接交给同步候补引理。 -/
 theorem md_fat_escape_l (Z : M.Models ZFC) {ω κ χ b₀ C E B S z o X T U ℓ : M.Domain}
     (hω : M.IsOmega ω) (κc : M.IsUncountableCardinal I ω κ)
@@ -98,16 +141,32 @@ theorem md_fat_escape_l (Z : M.Models ZFC) {ω κ χ b₀ C E B S z o X T U ℓ 
   let ko := κc.1.1
   have kl := ZF.infiniteCardinal_isLimitOrdinal h I hω (ZF.omega_cardinal_l I h hω)
     ⟨κc.1,ZF.exists_inclusionInjection h I (ko.transitive ω κc.2)⟩
-  obtain ⟨δ,ν,F,p⟩ := md_escape_chain_l I Z hω kl κc.2 cf wc c spl bits ne pos u small
-  obtain ⟨μ,H,mk,dm,he,hm,rows⟩ := md_escape_cover_l I Z hω κc p old.2 old.1.2.1
-  have hb : M.CardinalLess I H b₀ := ⟨md_le_trans_l I h (md_small_by_l I h κc.1 mk hm).1 kb,
-    fun eq => (ZF.cardinal_not_le_member_l I h κc.1 mk) (md_le_trans_l I h kb
-      (md_le_trans_l I h ((eq.symm h I).imp fun _ f => f.1) hm))⟩
+  obtain ⟨D,di,d⟩ := md_thin_ideal_l I h hω c
+  obtain ⟨J,ji,j⟩ := md_cover_ideal_l I h hω di (E := E)
+  have xw := md_support_nat_l I c pos.1
+  have on {Y} (yx : M.MemberSubset Y X) : Md_pos_on_d J X Y ↔ Md_fat_pos_d I ω C E Y := by
+    have yw : M.MemberSubset Y ω := fun x xy => xw x (yx x xy)
+    have eq : M.mem Y J ↔ Md_fat_cover_d I ω C E Y :=
+      (j Y).trans ⟨fun a => (md_fat_covered_l I h yw d).mpr a.2,
+        fun a => ⟨yw,(md_fat_covered_l I h yw d).mp a⟩⟩
+    exact ⟨fun a => ⟨md_support_sub_l I pos.1 yx,fun c => a.2 (eq.mpr c)⟩,
+      fun a => ⟨yx,fun b => a.2 (eq.mp b)⟩⟩
+  have search : Md_split_search_d I κ J X B S := ⟨spl.function,spl.total,fun Y y i ik => by
+    obtain ⟨k,kk,ik,split⟩ := spl.cofinal Y ((on y.1).mp y) i ik
+    refine ⟨k,kk,ik,fun p fp => ?_⟩
+    obtain ⟨V,L,R,pv,lr,l,r⟩ := split p fp
+    exact ⟨V,L,R,pv,lr,(on (fun x xl => y.1 x ((lr.1 x).mp xl).1)).mpr l,
+      (on (fun x xr => y.1 x ((lr.2 x).mp xr).1)).mpr r⟩⟩
+  obtain ⟨δ,ν,F,p⟩ := md_escape_chain_l I Z hω kl κc.2 cf wc ji search bits ne ((on (fun _ => id)).mpr pos) u small
+  obtain ⟨μ,H,mk,dm,he,hm,rows⟩ := md_escape_cover_l I Z hω κc p
+    (fun A aj => ((j A).mp aj).2) old.2 old.1.2.1
   -- 先对小族 H 取胖伪交，再与原集合 X 相交。
   obtain ⟨P,pf,ph,py⟩ := md_fat_extract_l I Z hω c
     ⟨fun e eh => ad.1 e (he e eh),fun e eh f fh => ad.2 e (he e eh) f (he f fh)⟩
-    (md_lt_b_of_card_l I h bnum hb) p.function p.domain
-    (fun i Y iy => ⟨(p.positive i Y iy).1.1,fun y => (p.positive i Y iy).1.2 (md_cover_fam_mono_l I y he)⟩)
+    (md_cover_lt_b_l I h κc.1 mk hm bnum kb) p.function p.domain
+    (fun i Y iy => by
+      have py := (on (p.positive i Y iy).1).mp (p.positive i Y iy)
+      exact ⟨py.1,fun y => py.2 (md_cover_fam_mono_l I y he)⟩)
     p.decreasing
   obtain ⟨Q,L,q⟩ := md_slice_exists_l K P X
   have qp : M.MemberSubset Q P := fun x xq => ((q.1 x).mp xq).1
@@ -115,7 +174,7 @@ theorem md_fat_escape_l (Z : M.Models ZFC) {ω κ χ b₀ C E B S z o X T U ℓ 
   obtain ⟨Y,jy⟩ := (p.domain j).mp jw
   obtain ⟨a,aw,pa⟩ := py j Y jy
   have lb : Md_bdd_d ω L := ⟨a,aw,fun x xl => Classical.byContradiction fun xa =>
-    ((q.2 x).mp xl).2 ((p.positive j Y jy).2 x (pa x ((q.2 x).mp xl).1 xa))⟩
+    ((q.2 x).mp xl).2 ((p.positive j Y jy).1 x (pa x ((q.2 x).mp xl).1 xa))⟩
   have qf := md_fat_keep_l I h hω c pf (md_slice_union_l q) (md_thin_bdd_l I h hω lb)
   have qh : Md_orth_family_d ω H Q := fun e eh => md_orth_sub_l (ph e eh) qp (fun _ => id)
   -- 每个坏侧在 Q 上都是薄集，收集全部坏侧后统一稀化。
@@ -131,7 +190,7 @@ theorem md_fat_escape_l (Z : M.Models ZFC) {ω κ χ b₀ C E B S z o X T U ℓ 
     obtain ⟨R,r⟩ := md_other_side_exists_l K b z U Q
     have qy : Md_almost_d ω Q Y := (py n Y ny).imp fun _ a => ⟨a.1,fun x xq => a.2 x (qp x xq)⟩
     refine ⟨R,(sat j R).mpr ⟨t,b,U,tn,jb,tu,r,md_escape_thin_l I Z hω c qy
-      (fun e ew => qh e (wh e ew)) wf vt r (fun x xy xr => cover x ((side x).mpr ⟨xy,((r x).mp xr).2⟩))⟩⟩)
+      (fun e ew => qh e (wh e ew)) wf ((d V).mp vt).2 r (fun x xy xr => cover x ((side x).mpr ⟨xy,((r x).mp xr).2⟩))⟩⟩)
   have row j A (ja : M.PairMember I j A G) := (sat j A).mp (hg j A ja)
   obtain ⟨D,d,dd⟩ := md_range_card_l I Z g.1 g.2.1
   obtain ⟨r,rq,rf,rd⟩ := dir Q D qf (md_small_by_l I h κc.1 mk (md_le_trans_l I h dd dm))
@@ -153,30 +212,10 @@ theorem md_fat_escape_l (Z : M.Models ZFC) {ω κ χ b₀ C E B S z o X T U ℓ 
     exact ⟨fun xu => Classical.byContradiction fun bz => out ((a x).mpr ⟨rq x xr,.inr ⟨bz,xu⟩⟩),
       fun bz => Classical.byContradiction fun xu => out ((a x).mpr ⟨rq x xr,.inl ⟨bz,xu⟩⟩)⟩
   refine ⟨δ,ν,r,p.length,p.outside,p.label,rf,fun x xr => ((q.1 x).mp (rq x xr)).2,?_,label⟩
-  intro e ee
-  obtain ⟨l,lt,el⟩ := old.1.2.2 e ee
-  obtain ⟨α,ak,lf,lc⟩ := carried e l el
-
-  -- 旧标签是 ν 的前缀时，其主人已被收入 H。
-  have short (aδ : M.MemberSubset α δ) : Md_orth_d ω r e := by
-    classical
-    by_cases sub : M.MemberSubset l ν
-    · have a : M.mem α δ := by
-        rcases ko.wellOrder.linear.compare α ak δ p.length with eq | a | a
-        · have eq := h.1.eq_of_same_members α δ eq
-          subst α
-          exact (p.outside ((md_common_graph_l I h.1 lf p.label p.label.1 sub (fun _ => id)) ▸ lt)).elim
-        · exact a
-        · exact (KP.mem_irrefl_d K δ (aδ δ a)).elim
-      obtain ⟨W,wh,_,_,owner,_⟩ := rows α a
-      exact md_orth_sub_l (qh e (wh e (owner e l el ((Descriptive.ds_restrict_iff_l I lf p.label.1).mpr sub))))
-        rq (fun _ => id)
-    · exact md_orth_symm_l (md_label_orth_l I h hω (ko.mem ak) aδ bits spl.function lf p.label sub lc label)
-  rcases ko.wellOrder.linear.compare α ak δ p.length with eq | a | a
-  · exact short (fun x => (eq x).mp)
-  · exact short ((ko.mem p.length).transitive α a)
-  · exact md_label_orth_l I h hω (ko.mem p.length) ((ko.mem ak).transitive δ a) bits spl.function
-      p.label lf (fun sub => p.outside (down l lt δ α lf.2.1 a ν
-        ((Descriptive.ds_restrict_iff_l I p.label lf.1).mpr sub))) label lc
+  refine md_escape_orth_l I h hω ko p.length p.label p.outside down spl.function bits old carried ?_
+    (fun e eh => md_orth_sub_l (qh e eh) rq (fun _ => id)) label
+  intro e l α el a ln
+  obtain ⟨W,wh,_,_,owner,_⟩ := rows α a
+  exact wh e (owner e l el ln)
 
 end PseudocompactMAD

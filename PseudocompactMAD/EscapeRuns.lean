@@ -103,7 +103,7 @@ private set_predicate Md_search_label_d / md_search_label_m[𝒞] (G i p) in M u
 
 theorem md_search_union_l (h : M.Models ZF) {ω κ χ C E S B z o D a F f G : M.Domain}
     (hω : M.IsOmega ω) (ok : M.IsOrdinal κ) (cf : M.IsCofinality I χ κ) (wc : M.mem ω χ)
-    (state : ∀ a, M.mem a D → Md_search_state_d I ω κ C E S z B a)
+    (state : ∀ a, M.mem a D → Md_search_state_d I κ C E S z B a)
     (fork : ∀ s t, M.PairMember I s t F → Md_search_fork_d I D z o s t)
     (run : Md_search_run_d I ω D a F f z o G) :
     ∃ δ ν, Md_union_label_d I ω κ B G δ ν := by

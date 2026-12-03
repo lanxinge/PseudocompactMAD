@@ -52,9 +52,9 @@ theorem md_labels_l (Z : M.Models ZFC) {ω C P W G K N J z o γ ρ B ν L R X F 
   exact uv (a.1.1.2 α u v
     ((a.2 α u).mpr (.inr (.inl ⟨i,ia,iu⟩))) ((b.2 α v).mpr (.inr (.inl ⟨i,ia,iv⟩))))
 
-def Md_down_d (T : M.Domain) : Prop :=
-  ∀ p, M.mem p T → ∀ α β, M.IsDomainOf I β p → M.mem α β →
-    ∀ q, M.IsRestrictionOf I q p α → M.mem q T
+set_predicate Md_down_d / md_down_m[𝒞] (T) in M using I :=
+  ⟪∀ p ∈ T, ∀ α β, Formula.satisfies_isDomain_iff(β, p) → α ∈ β →
+    ∀ q, Formula.satisfies_isRestriction_iff(q, p, α) → q ∈ T⟫
 
 set_predicate Md_node_d / md_node_m[𝒞] (Y ρ p) in M using I :=
   ⟪∃ l ∈ Y, ∃ α ∈ ρ, Formula.satisfies_isRestriction_iff(p, l, α)⟫

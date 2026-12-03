@@ -15,14 +15,14 @@ set_predicate Md_other_side_d / md_other_side_m (b z U Y A) in M :=
     ((Formula.satisfies_extensionalEq_iff_eq(b, z) ∧ ¬ x ∈ U) ∨
       (¬ Formula.satisfies_extensionalEq_iff_eq(b, z) ∧ x ∈ U))⟫
 
-set_predicate Md_cover_row_d / md_cover_row_m[𝒞] (ω C E S ν z F ℓ j H) in M using I :=
+set_predicate Md_cover_row_d / md_cover_row_m[𝒞] (ω D E S ν z F ℓ j H) in M using I :=
   ⟪H ⊆ E ∧ Finite_d(ω, H) ∧
     (∀ e p, Formula.satisfies_orderedPairMem_iff(e, p, ℓ) →
       Formula.satisfies_isRestriction_iff(p, ν, j) → e ∈ H) ∧
     ∃ n Y A t b U Z, Formula.satisfies_orderedPairMem_iff(n, Y, F) ∧
       Formula.satisfies_isRestriction_iff(t, ν, j) ∧ Formula.satisfies_orderedPairMem_iff(j, b, ν) ∧
       Formula.satisfies_orderedPairMem_iff(t, U, S) ∧ Md_other_side_d(b, z, U, Y, A) ∧
-      Md_thin_d(ω, C, Z) ∧ ∀ x ∈ A, x ∈ Z ∨ ∃ e ∈ H, x ∈ e⟫
+      Z ∈ D ∧ ∀ x ∈ A, x ∈ Z ∨ ∃ e ∈ H, x ∈ e⟫
 
 theorem md_other_side_exists_l (K : M.Models KP) (b z U Y : M.Domain) :
     ∃ A, Md_other_side_d (M := M) b z U Y A := by
@@ -51,34 +51,35 @@ theorem md_small_by_l (h : M.Models ZF) {κ μ A : M.Domain}
       ((eq.symm h I).imp fun _ hf => hf.1) le)⟩
 
 /-- 每坐标添入至多一个旧前缀的主人，再对所有这些实际有限集取并。 -/
-theorem md_escape_cover_l (Z : M.Models ZFC) {ω κ C E B S z X T δ ν F ℓ : M.Domain}
+theorem md_escape_cover_l (Z : M.Models ZFC) {ω κ J D E B S z X T δ ν F ℓ : M.Domain}
     (hω : M.IsOmega ω) (κc : M.IsUncountableCardinal I ω κ)
-    (p : Md_escape_chain_d I ω κ C E B S z X T δ ν F)
+    (p : Md_escape_chain_d I ω κ J B S z X T δ ν F)
+    (cover : ∀ A, M.mem A J → Md_covered_d I ω D E A)
     (inj : M.IsSetInjective I ℓ) (dom : M.IsDomainOf I E ℓ) :
     ∃ μ H, M.mem μ κ ∧ M.CardinalLessOrEqual I δ μ ∧ M.MemberSubset H E ∧
       M.CardinalLessOrEqual I H μ ∧ ∀ j, M.mem j δ →
-        ∃ A, M.MemberSubset A H ∧ Md_cover_row_d I ω C E S ν z F ℓ j A := by
+        ∃ A, M.MemberSubset A H ∧ Md_cover_row_d I ω D E S ν z F ℓ j A := by
   let h := ZFC.models_zf_l Z
   let K := ZF.modelsKP h
   let φ : BinarySchema 8 := {
     code := closedₛ md_cover_row_m 𝒞 (.bound 9) (.bound 8) (.bound 7) (.bound 6)
       (.bound 5) (.bound 4) (.bound 3) (.bound 2) (.bound 1) .newest }
-  let η := (⟨fun _ => ω,fun _ => ω⟩ : Env M 1).push C |>.push E |>.push S
+  let η := (⟨fun _ => ω,fun _ => ω⟩ : Env M 1).push D |>.push E |>.push S
     |>.push ν |>.push z |>.push F |>.push ℓ
-  have sat j A : φ.denote η j A ↔ Md_cover_row_d I ω C E S ν z F ℓ j A :=
+  have sat j A : φ.denote η j A ↔ Md_cover_row_d I ω D E S ν z F ℓ j A :=
     readₛ md_cover_row_sat_l I h.1 ..
   obtain ⟨_,G,g,hg⟩ := ZFC.collect_choice_l I Z φ η δ (by
     intro j jd
     obtain ⟨b,_,jb⟩ := p.label.2.2 j jd
     obtain ⟨t,tn⟩ := ZF.exists_restriction h I ν j
     obtain ⟨n,Y,U,L,R,ny,tu,lr,rej⟩ := p.rejected j b t jb tn
-    obtain ⟨A,side,cover⟩ : ∃ A, Md_other_side_d b z U Y A ∧ Md_fat_cover_d I ω C E A := by
+    obtain ⟨A,side,cover₀⟩ : ∃ A, Md_other_side_d b z U Y A ∧ M.mem A J := by
       rcases rej with ⟨bz,r⟩ | ⟨bz,l⟩
       · exact ⟨R,fun x => (lr.2 x).trans (and_congr_right fun _ =>
           ⟨fun nu => .inl ⟨bz,nu⟩,fun h => h.elim And.right (fun h => (h.1 bz).elim)⟩),r⟩
       · exact ⟨L,fun x => (lr.1 x).trans (and_congr_right fun _ =>
           ⟨fun xu => .inr ⟨bz,xu⟩,fun h => h.elim (fun h => (bz h.1).elim) And.right⟩),l⟩
-    obtain ⟨H,Z,he,hf,zt,cover⟩ := cover
+    obtain ⟨H,Z,he,hf,zt,cover⟩ := cover A cover₀
     obtain ⟨W,wh,we,wf,owners⟩ : ∃ W, M.MemberSubset H W ∧ M.MemberSubset W E ∧ Finite_d I ω W ∧
         ∀ e p, M.PairMember I e p ℓ → M.IsRestrictionOf I p ν j → M.mem e W := by
       classical

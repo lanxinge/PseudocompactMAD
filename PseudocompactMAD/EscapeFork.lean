@@ -9,9 +9,9 @@ open YesMetaZFC YesMetaZFC.SetTheory Definitional.Project InnerModel
 universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
-set_predicate Md_search_state_d / md_search_state_m[𝒞] (ω κ C E S z B a) in M using I :=
-  ⟪∃ Y p i, KPair_d(a, Y, p) ∧ i ∈ κ ∧ Md_fat_pos_d(ω, C, E, Y) ∧
-    Md_compat_at_d(ω, C, E, S, z, Y, B, i, p)⟫
+set_predicate Md_search_state_d / md_search_state_m[𝒞] (κ J X S z B a) in M using I :=
+  ⟪∃ Y p i, KPair_d(a, Y, p) ∧ i ∈ κ ∧ Md_pos_on_d(J, X, Y) ∧
+    Md_compat_at_d(J, S, z, Y, B, i, p)⟫
 
 set_predicate Md_search_fork_d / md_search_fork_m[𝒞] (D z o a t) in M using I :=
   ⟪∃ l r Y p L R u v j,
@@ -32,38 +32,32 @@ theorem md_empty_fn_l {e B : M.Domain} (empty : ∀ x, ¬ M.mem x e) :
   exact ⟨⟨fun x xe => (empty x xe).elim,fun i a b ia _ => (no ia).elim⟩,
     fun i => ⟨fun ie => (empty i ie).elim,fun ⟨_,ia⟩ => (no ia).elim⟩,fun i ie => (empty i ie).elim⟩
 
-theorem md_cover_empty_l (h : M.Models ZF) {ω C E X : M.Domain}
-    (hω : M.IsOmega ω) (empty : ∀ x, ¬ M.mem x X) : Md_fat_cover_d I ω C E X := by
-  obtain ⟨z,ze,zw⟩ := hω.1.1
-  exact ⟨z,X,fun x xz => (ze x xz).elim,ZF.finite_empty_l I h hω ze,
-    md_thin_bdd_l I h hω ⟨z,zw,fun x xx => (empty x xx).elim⟩,fun x xx => (empty x xx).elim⟩
-
 /-- 对所有实际相容状态在模型内同时固定两侧后继。 -/
-theorem md_search_setup_l (Z : M.Models ZFC) {ω κ C E S z o B X : M.Domain}
+theorem md_search_setup_l (Z : M.Models ZFC) {ω κ J S z o B X : M.Domain}
     (hω : M.IsOmega ω) (kl : M.IsLimitOrdinal κ) (wk : M.mem ω κ)
-    (c : Md_blocks_d I ω C) (spl : Md_fat_splitting_d I ω κ C E B S)
+    (ideal : Md_ideal_d (M := M) J) (spl : Md_split_search_d I κ J X B S)
     (bits : ∀ b, M.mem b B ↔ b = z ∨ b = o) (ne : z ≠ o)
-    (xpos : Md_fat_pos_d I ω C E X) :
+    (xpos : Md_pos_on_d J X X) :
     ∃ D a K, M.mem a D ∧ (∃ p, KPair_d M a X p) ∧
-      (∀ s, M.mem s D → Md_search_state_d I ω κ C E S z B s) ∧
+      (∀ s, M.mem s D → Md_search_state_d I κ J X S z B s) ∧
       M.IsSetFunction I K ∧ M.IsDomainOf I D K ∧
       ∀ s t, M.PairMember I s t K → Md_search_fork_d I D z o s t := by
   let h := ZFC.models_zf_l Z
   let Kp := ZF.modelsKP h
-  let J := kp_pair_l Kp
-  obtain ⟨P,pow⟩ := ZF.exists_powerSet h ω
+  let Kpair := kp_pair_l Kp
+  obtain ⟨P,pow⟩ := ZF.exists_powerSet h X
   obtain ⟨A,pair⟩ := ZF.exists_cartesianProduct h I κ B
   obtain ⟨Q,pq⟩ := ZF.exists_powerSet h A
-  obtain ⟨U,u⟩ := ZF.exists_cartesianProduct h J P Q
-  let φ : UnarySchema 7 := {
-    code := closedₛ md_search_state_m 𝒞 (.bound 7) (.bound 6) (.bound 5) (.bound 4)
+  obtain ⟨U,u⟩ := ZF.exists_cartesianProduct h Kpair P Q
+  let φ : UnarySchema 6 := {
+    code := closedₛ md_search_state_m 𝒞 (.bound 6) (.bound 5) (.bound 4)
       (.bound 3) (.bound 2) (.bound 1) .newest }
-  let η := (⟨fun _ => ω,fun _ => ω⟩ : Env M 1).push κ |>.push C |>.push E |>.push S |>.push z |>.push B
-  have read a : φ.denote η a ↔ Md_search_state_d I ω κ C E S z B a := readₛ md_search_state_sat_l I h.1 ..
+  let η := (⟨fun _ => κ,fun _ => κ⟩ : Env M 1).push J |>.push X |>.push S |>.push z |>.push B
+  have read a : φ.denote η a ↔ Md_search_state_d I κ J X S z B a := readₛ md_search_state_sat_l I h.1 ..
   obtain ⟨D,d⟩ := ZF.separation_exists_d h φ η U
   have put {a Y p i} (ay : KPair_d M a Y p) (ik : M.mem i κ)
-      (hp : Md_fat_pos_d I ω C E Y) (fn : Md_compat_at_d I ω C E S z Y B i p) : M.mem a D := by
-    refine (d a).mpr ⟨(u a).mpr ⟨Y,(pow Y).mpr (md_support_nat_l I c hp.1),p,(pq p).mpr ?_,ay⟩,
+      (hp : Md_pos_on_d J X Y) (fn : Md_compat_at_d I J S z Y B i p) : M.mem a D := by
+    refine (d a).mpr ⟨(u a).mpr ⟨Y,(pow Y).mpr hp.1,p,(pq p).mpr ?_,ay⟩,
       (read a).mpr ⟨Y,p,i,ay,ik,hp,fn⟩⟩
     intro r rp
     obtain ⟨j,b,hp⟩ := fn.1.1.1 r rp
@@ -71,7 +65,7 @@ theorem md_search_setup_l (Z : M.Models ZFC) {ω κ C E S z o B X : M.Domain}
     exact (pair r).mpr ⟨j,kl.1.transitive i ik j (fn.1.input_mem_of_pairMember jb),
       b,fn.1.output_mem_of_pairMember jb,hp⟩
   obtain ⟨e,ze,ew⟩ := hω.1.1
-  obtain ⟨a,ax⟩ := J.total X e
+  obtain ⟨a,ax⟩ := Kpair.total X e
   have root := put ax (kl.1.transitive ω wk e ew) xpos
     ⟨md_empty_fn_l I ze,fun i b ib => (ib.elim fun _ hb => ze _ hb.2).elim⟩
   let ψ : BinarySchema 3 := {
@@ -81,7 +75,7 @@ theorem md_search_setup_l (Z : M.Models ZFC) {ω κ C E S z o B X : M.Domain}
   obtain ⟨_,F,f,ff⟩ := ZFC.collect_choice_l I Z ψ ξ D (by
     intro v vd
     obtain ⟨Y,p,i,vp,ik,ypos,yp⟩ := (read v).mp ((d v).mp vd).2
-    obtain ⟨j,q,jk,yq,pr,U,L,R,qu,cut,lp,rp⟩ := md_true_split_hit_l I h hω c kl.1 spl bits ne ik ypos yp
+    obtain ⟨j,q,jk,yq,pr,U,L,R,qu,cut,lp,rp⟩ := md_true_split_hit_l I h ideal kl.1 spl bits ne ik ypos yp
     obtain ⟨k,kOrd,jk'⟩ := KP.ordinal_successor_l Kp (kl.1.mem jk)
     obtain ⟨b,bk,jb⟩ := kl.2.2 j jk
     have kk := ordinal_down_l Kp kOrd kl.1 (b := b) (fun x xk =>
@@ -92,17 +86,17 @@ theorem md_search_setup_l (Z : M.Models ZFC) {ω κ C E S z o B X : M.Domain}
     have ry : M.MemberSubset R Y := fun x xr => ((cut.2 x).mp xr).1
     obtain ⟨L₀,L₁,ls⟩ := md_slice_exists_l Kp L U
     obtain ⟨R₀,R₁,rs⟩ := md_slice_exists_l Kp R U
-    have l₁ : Md_fat_cover_d I ω C E L₁ := md_cover_empty_l I h hω
+    have l₁ : M.mem L₁ J := ideal.empty L₁
       (fun x xx => ((ls.2 x).mp xx).2 (((cut.1 x).mp ((ls.2 x).mp xx).1).2))
-    have r₀ : Md_fat_cover_d I ω C E R₀ := md_cover_empty_l I h hω
+    have r₀ : M.mem R₀ J := ideal.empty R₀
       (fun x xx => ((cut.2 x).mp ((rs.1 x).mp xx).1).2 ((rs.1 x).mp xx).2)
-    have uc := md_compat_append_l I Kp (kl.1.mem jk) jk' uf uq uz (md_compat_subset_l I Kp yq.2 ly)
+    have uc := md_compat_append_l I Kp (kl.1.mem jk) jk' uf uq uz (md_compat_subset_l I Kp yq.2 ideal ly)
       ⟨U,L₀,L₁,qu,ls,.inl ⟨rfl,l₁⟩⟩
-    have wc := md_compat_append_l I Kp (kl.1.mem jk) jk' wf wq wo (md_compat_subset_l I Kp yq.2 ry)
+    have wc := md_compat_append_l I Kp (kl.1.mem jk) jk' wf wq wo (md_compat_subset_l I Kp yq.2 ideal ry)
       ⟨U,R₀,R₁,qu,rs,.inr ⟨ne.symm,r₀⟩⟩
-    obtain ⟨l,lc⟩ := J.total L u
-    obtain ⟨r,rc⟩ := J.total R w
-    obtain ⟨t,tc⟩ := J.total l r
+    obtain ⟨l,lc⟩ := Kpair.total L u
+    obtain ⟨r,rc⟩ := Kpair.total R w
+    obtain ⟨t,tc⟩ := Kpair.total l r
     have psub := (Descriptive.ds_restrict_iff_l I yp.1 yq.1.1).mp pr
     have usub := (Descriptive.ds_restrict_iff_l I yq.1 uf.1).mp uq
     have wsub := (Descriptive.ds_restrict_iff_l I yq.1 wf.1).mp wq

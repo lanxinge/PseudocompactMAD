@@ -21,16 +21,12 @@ set_predicate Md_stage_split_d / md_stage_split_m[𝒞] (ω κ B F A T e p U) in
           (¬ p ∈ T ∧ Formula.satisfies_extensionalEq_iff_eq(U, e)))))⟫
 
 /-- 固定层取预定分裂，旧的可调节点沿用记录，新遇到的可调节点临时取空集。 -/
-theorem md_escape_stage_l (h : M.Models ZF) {ω κ B C E F A T : M.Domain}
+theorem md_stage_splits_l (h : M.Models ZF) {ω κ B F A T : M.Domain}
     (ko : M.IsOrdinal κ) (f : Md_fixed_assignment_d I ω κ F) (a : M.IsSetFunction I A)
     (recorded : ∀ p i, M.mem p T → M.mem i κ → M.IsSetFunctionFromTo I p i B →
       ¬ Md_fixed_level_d I ω i → ∃ U, M.PairMember I p U A)
-    (subsets : ∀ p U, M.PairMember I p U A → M.MemberSubset U ω)
-    (repeat₀ : ∀ i U, M.PairMember I i U F → ∀ j, M.mem j κ →
-      ∃ k, M.mem k κ ∧ M.mem j k ∧ Md_fixed_level_d I ω k ∧ M.PairMember I k U F)
-    (positive : ∀ Y, Md_fat_pos_d I ω C E Y → ∃ i U L R, M.PairMember I i U F ∧
-      Md_slice_d Y U L R ∧ Md_fat_pos_d I ω C E L ∧ Md_fat_pos_d I ω C E R) :
-    ∃ e S, (∀ x, ¬ M.mem x e) ∧ Md_fat_splitting_d I ω κ C E B S ∧
+    (subsets : ∀ p U, M.PairMember I p U A → M.MemberSubset U ω) :
+    ∃ e S, (∀ x, ¬ M.mem x e) ∧ M.IsSetFunction I S ∧
       ∀ p U, M.PairMember I p U S ↔ Md_stage_split_d I ω κ B F A T e p U := by
   classical
   let K := ZF.modelsKP h
@@ -90,9 +86,29 @@ theorem md_escape_stage_l (h : M.Models ZF) {ω κ B C E F A T : M.Domain}
   have seen p U : M.PairMember I p U S ↔ Md_stage_split_d I ω κ B F A T e p U :=
     (ss p U).trans ⟨fun v => (read p U).mp v.2,fun v => ⟨(node p).mpr (v.imp fun _ w => ⟨w.1,w.2.1⟩),
       (read p U).mpr v⟩⟩
-  refine ⟨e,S,ze,⟨s.1,fun i ik p fn => ?_,?_⟩,seen⟩
-  · obtain ⟨U,_,pu⟩ := s.2.2 p ((node p).mpr ⟨i,ik,fn⟩)
-    exact ⟨U,pu⟩
+  exact ⟨e,S,ze,s.1,seen⟩
+
+theorem md_escape_stage_l (h : M.Models ZF) {ω κ B C E F A T : M.Domain}
+    (ko : M.IsOrdinal κ) (f : Md_fixed_assignment_d I ω κ F) (a : M.IsSetFunction I A)
+    (recorded : ∀ p i, M.mem p T → M.mem i κ → M.IsSetFunctionFromTo I p i B →
+      ¬ Md_fixed_level_d I ω i → ∃ U, M.PairMember I p U A)
+    (subsets : ∀ p U, M.PairMember I p U A → M.MemberSubset U ω)
+    (repeat₀ : ∀ i U, M.PairMember I i U F → ∀ j, M.mem j κ →
+      ∃ k, M.mem k κ ∧ M.mem j k ∧ Md_fixed_level_d I ω k ∧ M.PairMember I k U F)
+    (positive : ∀ Y, Md_fat_pos_d I ω C E Y → ∃ i U L R, M.PairMember I i U F ∧
+      Md_slice_d Y U L R ∧ Md_fat_pos_d I ω C E L ∧ Md_fat_pos_d I ω C E R) :
+    ∃ e S, (∀ x, ¬ M.mem x e) ∧ Md_fat_splitting_d I ω κ C E B S ∧
+      ∀ p U, M.PairMember I p U S ↔ Md_stage_split_d I ω κ B F A T e p U := by
+  obtain ⟨e,S,ze,s,seen⟩ := md_stage_splits_l I h ko f a recorded subsets
+  refine ⟨e,S,ze,⟨s,fun i ik p fp => ?_,?_⟩,seen⟩
+  · classical
+    by_cases fix : Md_fixed_level_d I ω i
+    · obtain ⟨U,iu⟩ := f.fixed i ik fix
+      exact ⟨U,(seen p U).mpr ⟨i,ik,fp,.inl ⟨fix,iu⟩⟩⟩
+    · by_cases pt : M.mem p T
+      · obtain ⟨U,pu⟩ := recorded p i pt ik fp fix
+        exact ⟨U,(seen p U).mpr ⟨i,ik,fp,.inr ⟨fix,.inl ⟨pt,pu⟩⟩⟩⟩
+      · exact ⟨e,(seen p e).mpr ⟨i,ik,fp,.inr ⟨fix,.inr ⟨pt,rfl⟩⟩⟩⟩
   · intro Y yp j jk
     obtain ⟨i,U,L,R,iu,lr,lp,rp⟩ := positive Y yp
     obtain ⟨k,kk,jk,fk,ku⟩ := repeat₀ i U iu j jk

@@ -15,31 +15,31 @@ private set_predicate Md_search_found_d / md_search_found_m[𝒞] (ω κ B D a K
 private set_predicate Md_search_value_d / md_search_value_m[𝒞] (G i X) in M using I :=
   ⟪∃ a p, Formula.satisfies_orderedPairMem_iff(i, a, G) ∧ KPair_d(a, X, p)⟫
 
-structure Md_escape_chain_d (ω κ C E B S z X T δ ν F : M.Domain) : Prop where
+structure Md_escape_chain_d (ω κ J B S z X T δ ν F : M.Domain) : Prop where
   length : M.mem δ κ
   label : M.IsSetFunctionFromTo I ν δ B
   outside : ¬ M.mem ν T
   function : M.IsSetFunction I F
   domain : M.IsDomainOf I ω F
-  positive : ∀ j Y, M.PairMember I j Y F → Md_fat_pos_d I ω C E Y ∧ M.MemberSubset Y X
+  positive : ∀ j Y, M.PairMember I j Y F → Md_pos_on_d J X Y
   decreasing : ∀ i j A B, M.mem i j → M.PairMember I i A F → M.PairMember I j B F → M.MemberSubset B A
   rejected : ∀ j b t, M.PairMember I j b ν → M.IsRestrictionOf I t ν j →
     ∃ n Y U L R, M.PairMember I n Y F ∧ M.PairMember I t U S ∧ Md_slice_d Y U L R ∧
-      ((b = z ∧ Md_fat_cover_d I ω C E R) ∨ (b ≠ z ∧ Md_fat_cover_d I ω C E L))
+      ((b = z ∧ M.mem R J) ∨ (b ≠ z ∧ M.mem L J))
 
 /-- 树的大小严格低于实际 Cantor 空间，故存在一条极限标签逃出树。 -/
-theorem md_escape_chain_l (Z : M.Models ZFC) {ω κ χ C E B S z o X T U : M.Domain}
+theorem md_escape_chain_l (Z : M.Models ZFC) {ω κ χ J B S z o X T U : M.Domain}
     (hω : M.IsOmega ω) (kl : M.IsLimitOrdinal κ) (wk : M.mem ω κ)
     (cf : M.IsCofinality I χ κ) (wc : M.mem ω χ)
-    (c : Md_blocks_d I ω C) (spl : Md_fat_splitting_d I ω κ C E B S)
+    (ideal : Md_ideal_d (M := M) J) (spl : Md_split_search_d I κ J X B S)
     (bits : ∀ b, M.mem b B ↔ b = z ∨ b = o) (ne : z ≠ o)
-    (pos : Md_fat_pos_d I ω C E X) (u : M.IsFunctionSpace I U ω B)
+    (pos : Md_pos_on_d J X X) (u : M.IsFunctionSpace I U ω B)
     (small : ¬ M.CardinalLessOrEqual I U T) :
-    ∃ δ ν F, Md_escape_chain_d I ω κ C E B S z X T δ ν F := by
+    ∃ δ ν F, Md_escape_chain_d I ω κ J B S z X T δ ν F := by
   let h := ZFC.models_zf_l Z
   let kp := ZF.modelsKP h
-  let J := kp_pair_l kp
-  obtain ⟨D,a,K,ad,⟨p,ap⟩,state,k,dk,fork⟩ := md_search_setup_l I Z hω kl wk c spl bits ne pos
+  let Kpair := kp_pair_l kp
+  obtain ⟨D,a,K,ad,⟨p,ap⟩,state,k,dk,fork⟩ := md_search_setup_l I Z hω kl wk ideal spl bits ne pos
   let φ : BinarySchema 8 := {
     code := closedₛ md_search_found_m 𝒞 (.bound 9) (.bound 8) (.bound 7) (.bound 6)
       (.bound 5) (.bound 4) (.bound 3) (.bound 2) (.bound 1) .newest }
@@ -63,11 +63,11 @@ theorem md_escape_chain_l (Z : M.Models ZFC) {ω κ χ C E B S z o X T U : M.Dom
       ((u g).mp (ff.input_mem_of_pairMember gn)) fg gh fn' gn'
   obtain ⟨f,fu,ν,nt,G,δ,run,lim⟩ := hit
   have desc {i a Y p} (r : M.PairMember I i a G) (ap : KPair_d M a Y p) :
-      Md_fat_pos_d I ω C E Y ∧ ∃ β, M.mem β κ ∧ Md_compat_at_d I ω C E S z Y B β p := by
+      Md_pos_on_d J X Y ∧ ∃ β, M.mem β κ ∧ Md_compat_at_d I J S z Y B β p := by
     obtain ⟨Y',p',β,ap',bk,pos,co⟩ := state a (run.1.output_mem_of_pairMember r)
-    obtain ⟨rfl,rfl⟩ := J.injective ap ap'
+    obtain ⟨rfl,rfl⟩ := Kpair.injective ap ap'
     exact ⟨pos,β,bk,co⟩
-  obtain ⟨P,pw⟩ := ZF.exists_powerSet h ω
+  obtain ⟨P,pw⟩ := ZF.exists_powerSet h X
   let ψ : BinarySchema 1 := {code := closedₛ md_search_value_m 𝒞 (.bound 2) (.bound 1) .newest}
   let ξ : Env M 1 := ⟨fun _ => G,fun _ => G⟩
   have read j Y : ψ.denote ξ j Y ↔ Md_search_value_d I G j Y := readₛ md_search_value_sat_l I h.1 ..
@@ -81,34 +81,22 @@ theorem md_escape_chain_l (Z : M.Models ZFC) {ω κ χ C E B S z o X T U : M.Dom
       obtain ⟨t,q,jt,tq⟩ := (read j W).mp b
       have e := run.1.1.2 j s t js jt
       subst t
-      exact (J.injective sp tq).1)
+      exact (Kpair.injective sp tq).1)
     (fun j Y _ jY => by
       obtain ⟨s,p,js,sp⟩ := (read j Y).mp jY
-      exact (pw Y).mpr (md_support_nat_l I c (desc js sp).1.1))
+      exact (pw Y).mpr (desc js sp).1.1)
   have val j Y (jy : M.PairMember I j Y F) := (read j Y).mp ((seen j Y).mp jy).2
   have nest := md_search_nested_l I h hω fork run
   refine ⟨δ,ν,F,lim.1,lim.2.1,nt,ff.1,ff.2.1,?_,?_,?_⟩
   · intro j Y jy
     obtain ⟨t,q,jt,tq⟩ := val j Y jy
-    refine ⟨(desc jt tq).1,?_⟩
-    obtain ⟨e,ze,ew⟩ := hω.1.1
-    have jw := ff.input_mem_of_pairMember jy
-    rcases (hω.isOrdinal kp).wellOrder.linear.compare e ew j jw with eq | lt | gt
-    · have s := h.1.eq_of_same_members e j eq
-      subst j
-      have a := run.1.1.2 e t a jt (run.2.1 e ze)
-      exact (J.injective (a ▸ tq) ap).1 ▸ fun _ => id
-    · obtain ⟨X',p',Y',q',cp,cq,sub,_⟩ := nest j jw e lt a t (run.2.1 e ze) jt
-      obtain ⟨rfl,rfl⟩ := J.injective cp ap
-      obtain ⟨rfl,rfl⟩ := J.injective cq tq
-      exact sub
-    · exact (ze j gt).elim
+    exact (desc jt tq).1
   · intro i j A B ij ia jb
     obtain ⟨s,p,is,sp⟩ := val i A ia
     obtain ⟨t,q,jt,tq⟩ := val j B jb
     obtain ⟨A',p',B',q',sa,tb,ab,_⟩ := nest j (ff.input_mem_of_pairMember jb) i ij s t is jt
-    obtain ⟨rfl,rfl⟩ := J.injective sp sa
-    obtain ⟨rfl,rfl⟩ := J.injective tq tb
+    obtain ⟨rfl,rfl⟩ := Kpair.injective sp sa
+    obtain ⟨rfl,rfl⟩ := Kpair.injective tq tb
     exact ab
   · intro j b t jb tj
     obtain ⟨i,iw,a,Y,p,c,ia,ap,jc⟩ := lim.2.2.2 j (lim.2.1.input_mem_of_pairMember jb)

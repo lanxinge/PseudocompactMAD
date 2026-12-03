@@ -13,6 +13,7 @@ structure Md_reserve_d
     (ω κ C P β ν Old F T B z J ρ X A Y Pick Label Tₚ New : M.Domain) : Prop where
   indices : Md_cof_d ω J
   length : M.mem ρ κ ∧ M.IsLimitOrdinal ρ
+  anchor_length : M.mem β ρ
   branches : M.IsFunctionSpace I X ω B
   selectors : M.IsSetBijectionFromTo I Pick X A
   labels : M.IsSetBijectionFromTo I Label X Y
@@ -25,7 +26,8 @@ structure Md_reserve_d
   full_outside : ∀ l, M.mem l Y → ¬ M.mem l T
   new_splits : M.IsSetFunction I New
   fresh : ∀ p U, M.PairMember I p U New →
-    M.mem p Tₚ ∧ ¬ M.mem p T ∧ M.MemberSubset ν p ∧ M.MemberSubset U ω
+    M.mem p Tₚ ∧ ¬ M.mem p T ∧ M.MemberSubset ν p ∧ M.MemberSubset U ω ∧
+      ∃ α, M.IsSetFunctionFromTo I p α B ∧ ¬ Md_fixed_level_d I ω α
   realizes : ∀ f r l, M.PairMember I f r Pick → M.PairMember I f l Label →
     Md_selector_d I ω C J r ∧ M.MemberSubset r P ∧ M.IsRestrictionOf I ν l β ∧
       Md_carried_d I ω β z r l Old F New
@@ -91,7 +93,7 @@ theorem md_synchronized_reserve_l {ω κ χ C P β ν Old F T B z o : M.Domain}
       M.IsRestrictionOf Jp ν l β := md_restrict_trans_l Jp vp (md_label_initial_l Jp s pb label) bγ
   have eb : M.IsSetFunctionFromTo Jp E X Y := ⟨e,ed,fun u ux =>
     ((ed u).mp ux).imp fun l ul => ⟨(er l).mpr ⟨u,ul⟩,ul⟩⟩
-  refine ⟨J,ρ,X,A,Y,Pc,E,Tₚ,S,⟨j,⟨rk,rl⟩,x,
+  refine ⟨J,ρ,X,A,Y,Pc,E,Tₚ,S,⟨j,⟨rk,rl⟩,br,x,
     ⟨pc,fun r ra => ((pcR r).mp ra).imp fun u ur => ⟨pc.1.input_mem_of_pairMember ur,ur⟩⟩,
     ⟨⟨eb,ei⟩,fun l ly => ((er l).mp ly).imp fun u ul => ⟨eb.input_mem_of_pairMember ul,ul⟩⟩,
     front,(fun l l' ll ll' ne => Descriptive.ds_differ_l Jp h.1 (lab ll) (lab ll') ne),tree,closed,small,?_,sf,?_,?_,ad⟩⟩
@@ -113,7 +115,7 @@ theorem md_synchronized_reserve_l {ω κ χ C P β ν Old F T B z o : M.Domain}
       (and_congr_right fun xb => ⟨fun h => (ql.2 x y).mpr ⟨bα x xb,h⟩,fun h => ((ql.2 x y).mp h).2⟩)⟩
     have qf := ql.isSetFunctionFromTo label.1 (rl.1.transitive α ar)
     have sub := (Descriptive.ds_restrict_iff_l Jp v qf.1).mp vq
-    refine ⟨(tree q).mpr ⟨l,(er l).mpr ⟨a,al⟩,α,ar,ql⟩,?_,sub,subsplit q U qu⟩
+    refine ⟨(tree q).mpr ⟨l,(er l).mpr ⟨a,al⟩,α,ar,ql⟩,?_,sub,subsplit q U qu,α,qf,s.left_adjust i α il⟩
     intro qt
     rcases ko.wellOrder.linear.compare β bk α ak with eq | lt | gt
     · have e := h.1.eq_of_same_members β α eq

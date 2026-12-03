@@ -10,10 +10,10 @@ universe u
 variable {M : Structure.{u}} {𝒞 : OrderedPairConvention} (I : 𝒞.Interpretation M)
 
 /-- 固定候补前缀所需的旧分裂及其有限例外界。 -/
-def Md_old_label_d (ω z P ν Old : M.Domain) : Prop :=
-  ∀ α b p, M.PairMember I α b ν → M.IsRestrictionOf I p ν α →
-    ∃ U, M.PairMember I p U Old ∧ ∃ n, M.mem n ω ∧
-      ∀ x, M.mem x P → ¬ M.mem x n → (M.mem x U ↔ b = z)
+set_predicate Md_old_label_d / md_old_label_m[𝒞] (ω z P ν Old) in M using I :=
+  ⟪∀ α b p, Formula.satisfies_orderedPairMem_iff(α, b, ν) → Formula.satisfies_isRestriction_iff(p, ν, α) →
+    ∃ U, Formula.satisfies_orderedPairMem_iff(p, U, Old) ∧ ∃ n ∈ ω,
+      ∀ x ∈ P, x ∉ n → (x ∈ U ↔ Formula.satisfies_extensionalEq_iff_eq(b, z))⟫
 
 /-- 新标签在旧前缀、固定层和可调层各自满足对应切分。 -/
 def Md_carried_d (ω β z r l Old F S : M.Domain) : Prop :=
